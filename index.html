@@ -146,8 +146,17 @@
         <aside class="hidden md:flex md:w-64 lg:w-72 bg-navy-900 text-slate-300 flex-col fixed inset-y-0 left-0 z-30 shadow-xl no-print">
             <!-- Boat Identity Header -->
             <div class="p-6 border-b border-navy-800 flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-ocean-600 flex items-center justify-center text-white shadow-lg shrink-0">
-                    <i data-lucide="compass" class="w-6 h-6"></i>
+                <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shrink-0 border border-sky-400/30 bg-navy-950 flex items-center justify-center">
+                    <img src="icon.svg" alt="Logo S/Y GOOD GAME" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                    <svg class="hidden w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                        <rect width="512" height="512" rx="112" fill="#0f2942"/>
+                        <circle cx="256" cy="242" r="184" fill="none" stroke="#1d4a75" stroke-width="6" stroke-dasharray="10 10"/>
+                        <line x1="264" y1="86" x2="264" y2="338" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 274 96 C 335 165, 368 245, 376 320 L 274 320 Z" fill="#ffffff"/>
+                        <path d="M 254 114 C 195 190, 155 255, 132 320 L 254 320 Z" fill="#38bdf8"/>
+                        <path d="M 104 334 L 408 334 C 394 362, 364 374, 320 374 L 168 374 C 134 374, 114 358, 104 334 Z" fill="#ffffff"/>
+                        <path d="M 124 398 Q 168 386, 212 398 T 300 398 T 388 398" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
+                    </svg>
                 </div>
                 <div class="overflow-hidden">
                     <span class="text-[11px] font-bold uppercase tracking-widest text-sky-400 block">Logbook Nautico</span>
@@ -239,8 +248,15 @@
             <!-- Mobile Header -->
             <header class="md:hidden bg-navy-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 shadow-md no-print">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-ocean-600 flex items-center justify-center">
-                        <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+                    <div class="w-9 h-9 rounded-xl overflow-hidden shadow border border-sky-400/30 bg-navy-950 shrink-0 flex items-center justify-center">
+                        <img src="icon.svg" alt="Logo S/Y GOOD GAME" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                        <svg class="hidden w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                            <rect width="512" height="512" rx="112" fill="#0f2942"/>
+                            <line x1="264" y1="86" x2="264" y2="338" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M 274 96 C 335 165, 368 245, 376 320 L 274 320 Z" fill="#ffffff"/>
+                            <path d="M 254 114 C 195 190, 155 255, 132 320 L 254 320 Z" fill="#38bdf8"/>
+                            <path d="M 104 334 L 408 334 C 394 362, 364 374, 320 374 L 168 374 C 134 374, 114 358, 104 334 Z" fill="#ffffff"/>
+                        </svg>
                     </div>
                     <div>
                         <h1 class="font-bold text-base leading-none">S/Y GOOD GAME</h1>
@@ -1069,13 +1085,27 @@
 
                     <div id="printable-report-area" class="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-10 max-w-4xl mx-auto">
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b-2 border-navy-900">
-                            <div>
-                                <div class="flex items-center gap-2 text-navy-900">
-                                    <i data-lucide="compass" class="w-6 h-6 text-ocean-600"></i>
-                                    <span class="text-xs font-bold uppercase tracking-widest text-ocean-600">Scheda Tecnica di Bordo</span>
+                            <div class="flex items-start gap-4">
+                                <div class="w-16 h-16 rounded-2xl overflow-hidden shadow-md shrink-0 border border-slate-200 bg-navy-900 flex items-center justify-center">
+                                    <img src="icon.svg" alt="Logo S/Y GOOD GAME" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                    <svg class="hidden w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                                        <rect width="512" height="512" rx="112" fill="#0f2942"/>
+                                        <circle cx="256" cy="242" r="184" fill="none" stroke="#1d4a75" stroke-width="6" stroke-dasharray="10 10"/>
+                                        <line x1="264" y1="86" x2="264" y2="338" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+                                        <path d="M 274 96 C 335 165, 368 245, 376 320 L 274 320 Z" fill="#ffffff"/>
+                                        <path d="M 254 114 C 195 190, 155 255, 132 320 L 254 320 Z" fill="#38bdf8"/>
+                                        <path d="M 104 334 L 408 334 C 394 362, 364 374, 320 374 L 168 374 C 134 374, 114 358, 104 334 Z" fill="#ffffff"/>
+                                        <path d="M 124 398 Q 168 386, 212 398 T 300 398 T 388 398" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
+                                        <text x="256" y="452" font-family="Inter, sans-serif" font-size="34" font-weight="800" letter-spacing="4" fill="#38bdf8" text-anchor="middle">GOOD GAME</text>
+                                    </svg>
                                 </div>
-                                <h2 id="rep-doc-title" class="text-2xl font-bold text-navy-900 mt-1">REPORT MANUTENZIONI IMBARCAZIONE</h2>
-                                <p id="rep-doc-subtitle" class="text-xs text-slate-500 mt-1">Filtro applicato: Tutti gli interventi • Tutte le categorie</p>
+                                <div>
+                                    <div class="flex items-center gap-2 text-navy-900">
+                                        <span class="text-xs font-bold uppercase tracking-widest text-ocean-600">Scheda Tecnica di Bordo</span>
+                                    </div>
+                                    <h2 id="rep-doc-title" class="text-2xl font-bold text-navy-900 mt-1">REPORT MANUTENZIONI IMBARCAZIONE</h2>
+                                    <p id="rep-doc-subtitle" class="text-xs text-slate-500 mt-1">Filtro applicato: Tutti gli interventi • Tutte le categorie</p>
+                                </div>
                             </div>
                             <div class="sm:text-right bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1">
                                 <div class="font-bold text-navy-900 text-sm">S/Y GOOD GAME — Solaris 64 RS</div>
