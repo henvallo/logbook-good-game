@@ -389,20 +389,6 @@
                                     <button onclick="switchTab('documents')" class="text-xs font-semibold text-ocean-600 hover:underline">Tutte le scadenze</button>
                                 </div>
                                 <div id="dash-alerts" class="space-y-3"></div>
-                                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                                    <div class="flex flex-wrap gap-3">
-                                        <button onclick="downloadBackupJSON()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-                                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Scarica Backup Completo (.json)
-                                        </button>
-                                        <label class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
-                                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Ripristina da Backup (.json)
-                                            <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden">
-                                        </label>
-                                    </div>
-                                    <button onclick="openResetDemoModal()" class="text-xs bg-coral-50 hover:bg-coral-100 text-coral-700 border border-coral-200 font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition" title="Ripristina i dati dimostrativi iniziali">
-                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Demo
-                                    </button>
-                                </div>
                             </div>
                         </div>
                     </div>
