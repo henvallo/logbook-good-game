@@ -7,7 +7,9 @@
     <!-- PWA Meta Tags per installazione su smartphone/tablet -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GOOD GAME">
     <meta name="theme-color" content="#0f2942">
+    <link rel="manifest" href="manifest.json">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -1918,6 +1920,13 @@ function doPost(e) {
         window.addEventListener('DOMContentLoaded', () => {
             updateReportFilterOptions();
             renderAll();
+
+            // Registrazione Service Worker per funzionamento 100% offline (modalità aereo / alto mare)
+            if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log('Service Worker GOOD GAME attivo per uso offline.'))
+                    .catch(err => console.warn('Service Worker non registrato:', err));
+            }
         });
     </script>
 </body>
