@@ -2932,6 +2932,12 @@ function doPost(e) {
                 return;
             }
 
+            // Se non ci sono modifiche locali in attesa di invio, scarica gli aggiornamenti da Google Sheets (es. inseriti da telefono/PC)
+            if ((appState.pendingSyncCount || 0) === 0) {
+                await pullFromGoogleSheets(isAuto);
+                return;
+            }
+
             setSyncLoadingState(true);
             const controller = new AbortController();
             let timeoutTimer;
@@ -2982,15 +2988,17 @@ function doPost(e) {
             }
         }
 
-        async function pullFromGoogleSheets() {
+        async function pullFromGoogleSheets(isAuto = false) {
+            if (isSyncingNow) return;
             if (!navigator.onLine || !appState.googleScriptUrl) {
-                showToast('Verifica connessione e URL Google Apps Script.', 'warning');
+                if (!isAuto) showToast('Verifica connessione e URL Google Apps Script.', 'warning');
                 return;
             }
+            setSyncLoadingState(true);
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 10000);
             try {
-                const res = await fetch(appState.googleScriptUrl, { signal: controller.signal });
+                const res = await fetch(appState.googleScriptUrl, { cache: 'no-store', signal: controller.signal });
                 const json = await res.json();
                 if (json.status === 'ok' && json.data) {
                     if (json.data.Navigazione && json.data.Navigazione.length > 0) {
@@ -3004,16 +3012,70 @@ function doPost(e) {
                             fuel: Number(r.Gasolio_L) || 0,
                             notes: r.Note || ''
                         }));
-                        appState.engineHours = Math.max(...appState.trips.map(t => t.endHours));
+                        const maxHours = Math.max(...appState.trips.map(t => Number(t.endHours) || 0));
+                        if (maxHours > 0) {
+                            appState.engineHours = maxHours;
+                        }
                     }
+                    if (json.data.Manutenzioni && json.data.Manutenzioni.length > 0) {
+                        appState.tasks = json.data.Manutenzioni.map((r, idx) => ({
+                            id: Number(r.ID) || (Date.now() + 100 + idx),
+                            category: r.Categoria || 'Motore',
+                            title: r.Descrizione || '',
+                            priority: r.Priorita || 'Media',
+                            status: r.Stato || 'todo',
+                            createdDate: r.Data_Inserimento ? String(r.Data_Inserimento).split('T')[0] : getTodayISO(),
+                            completedDate: r.Data_Completamento ? String(r.Data_Completamento).split('T')[0] : null,
+                            completedHours: r.Ore_Motore !== '' && r.Ore_Motore !== undefined ? Number(r.Ore_Motore) : null,
+                            periodicDays: 0,
+                            nextDueDate: null,
+                            lastCheckedDate: null
+                        }));
+                    }
+                    if (json.data.Ricambi_Acquisti && json.data.Ricambi_Acquisti.length > 0) {
+                        appState.shopping = json.data.Ricambi_Acquisti.map((r, idx) => ({
+                            id: Number(r.ID) || (Date.now() + 200 + idx),
+                            name: r.Articolo || '',
+                            code: r.Codice || '',
+                            category: r.Categoria || 'Motore',
+                            supplier: r.Fornitore || '',
+                            qty: Number(r.Qta) || 1,
+                            price: Number(r.Prezzo_Unit) || 0,
+                            status: r.Stato || 'to_buy',
+                            linkedTaskId: null
+                        }));
+                    }
+                    if (json.data.Scadenze && json.data.Scadenze.length > 0) {
+                        appState.documents = json.data.Scadenze.map((r, idx) => ({
+                            id: Date.now() + 300 + idx,
+                            title: r.Documento_Dotazione || '',
+                            expiry: r.Data_Scadenza ? String(r.Data_Scadenza).split('T')[0] : 'Illimitata',
+                            periodicMonths: Number(r.Periodicita_Mesi) || 0,
+                            lastChecked: r.Ultimo_Controllo ? String(r.Ultimo_Controllo).split('T')[0] : null,
+                            driveUrl: r.Link_Drive || '',
+                            notes: r.Note || ''
+                        }));
+                    }
+                    if (json.data.Scheda_Tecnica && json.data.Scheda_Tecnica.length > 0) {
+                        const importedSpecs = { ...(appState.specs || DEFAULT_SPECS) };
+                        json.data.Scheda_Tecnica.forEach(row => {
+                            if (row.Parametro && Object.prototype.hasOwnProperty.call(importedSpecs, row.Parametro)) {
+                                importedSpecs[row.Parametro] = String(row.Valore || '');
+                            }
+                        });
+                        appState.specs = importedSpecs;
+                    }
+                    const now = new Date();
+                    appState.lastSyncTime = `${now.toLocaleDateString('it-IT')} ${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
                     appState.pendingSyncCount = 0;
                     saveState(false);
-                    showToast('Dati scaricati e aggiornati da Google Sheets!');
+                    if (!isAuto) showToast('Dati scaricati e aggiornati da Google Sheets!');
                 }
             } catch (e) {
-                showToast('Impossibile leggere dal Foglio Google. Verifica i permessi di deployment ("Chiunque").', 'warning');
+                if (!isAuto) showToast('Impossibile leggere dal Foglio Google. Verifica i permessi di deployment ("Chiunque").', 'warning');
             } finally {
                 clearTimeout(timeoutId);
+                setSyncLoadingState(false);
             }
         }
 
