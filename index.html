@@ -489,12 +489,12 @@
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
                         <h3 class="font-bold text-navy-900 text-lg mb-4 flex items-center gap-2">
                             <i data-lucide="wrench" class="w-5 h-5 text-ocean-600"></i>
-                            Nuova Attività di Manutenzione
+                            Nuova Attività di Manutenzione / Controllo Periodico
                         </h3>
                         <form id="task-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
-                            <div class="lg:col-span-6">
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Descrizione Intervento / Lavoro</label>
-                                <input type="text" id="task-title" placeholder="Es. Controllo tensione sartie e arridatoi" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            <div class="lg:col-span-5">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Descrizione Intervento / Controllo</label>
+                                <input type="text" id="task-title" placeholder="Es. Verifica filtri acqua mare / Pulizia cassa acque nere" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
                             </div>
                             <div class="lg:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
@@ -504,15 +504,33 @@
                                     <option value="Vela/Attrezzatura">⛵ Vela & Attrezzatura</option>
                                     <option value="Carena/Scafo">🚤 Carena & Scafo</option>
                                     <option value="Sicurezza">🦺 Sicurezza</option>
+                                    <option value="Impianti Idrici/Dissalatore">💧 Idrici & Dissalatore</option>
                                 </select>
                             </div>
                             <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo Intervento</label>
+                                <select id="task-recurrence-type" onchange="toggleTaskRecurrenceFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="single">🔧 Lavoro Singolo</option>
+                                    <option value="periodic">🔄 Controllo Periodico</option>
+                                </select>
+                            </div>
+                            <div id="task-priority-wrap" class="lg:col-span-1">
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Priorità</label>
-                                <select id="task-priority" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                <select id="task-priority" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
                                     <option value="Alta">🔴 Alta</option>
                                     <option value="Media" selected>🟡 Media</option>
                                     <option value="Bassa">🟢 Bassa</option>
                                 </select>
+                            </div>
+                            <div id="task-periodic-wrap" class="hidden lg:col-span-3 grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Ogni (Giorni)</label>
+                                    <input type="number" min="1" max="730" id="task-period-days" value="30" placeholder="30" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Prossimo Controllo</label>
+                                    <input type="date" id="task-next-due" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
                             </div>
                             <div class="lg:col-span-2 flex items-end">
                                 <button type="submit" class="w-full bg-ocean-600 hover:bg-ocean-500 text-white font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center gap-1.5 h-[38px]">
@@ -527,6 +545,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
                                 <button onclick="filterTasks('all')" id="filter-all" class="task-filter-btn bg-white text-navy-900 shadow-sm px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Tutti</button>
+                                <button onclick="filterTasks('periodic')" id="filter-periodic" class="task-filter-btn text-slate-600 hover:text-navy-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">🔄 Periodici</button>
                                 <button onclick="filterTasks('todo')" id="filter-todo" class="task-filter-btn text-slate-600 hover:text-navy-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Da Fare</button>
                                 <button onclick="filterTasks('in_progress')" id="filter-in_progress" class="task-filter-btn text-slate-600 hover:text-navy-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">In Corso</button>
                                 <button onclick="filterTasks('done')" id="filter-done" class="task-filter-btn text-slate-600 hover:text-navy-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Fatti</button>
@@ -534,6 +553,7 @@
                             <select id="task-category-filter" onchange="renderTasks()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white text-slate-700 outline-none focus:ring-2 focus:ring-ocean-500">
                                 <option value="ALL">Tutte le categorie</option>
                                 <option value="Motore">⚙️ Motore</option>
+                                <option value="Impianti Idrici/Dissalatore">💧 Idrici & Dissalatore</option>
                                 <option value="Impianto Elettrico">⚡ Impianto Elettrico</option>
                                 <option value="Vela/Attrezzatura">⛵ Vela & Attrezzatura</option>
                                 <option value="Carena/Scafo">🚤 Carena & Scafo</option>
@@ -1247,12 +1267,16 @@ function doPost(e) {
                 { id: 6, date: '2026-06-05', route: 'Uscita prova post-carenaggio', miles: 117.0, hoursUsed: 8.0, endHours: 1225.5, fuel: 19, notes: 'Crociera primaverile Conero.' }
             ],
             tasks: [
-                { id: 101, title: 'Tagliando 1.250h: Cambio olio motore, filtro olio e filtro gasolio', category: 'Motore', priority: 'Alta', status: 'todo', createdDate: '2026-11-20', completedDate: null, completedHours: null },
-                { id: 102, title: 'Controllo e sostituzione girante pompa acqua di mare', category: 'Motore', priority: 'Alta', status: 'todo', createdDate: '2026-11-22', completedDate: null, completedHours: null },
-                { id: 103, title: 'Sostituzione drizza randa in Dyneema (usura su puleggia testa d’albero)', category: 'Vela/Attrezzatura', priority: 'Media', status: 'in_progress', createdDate: '2026-11-10', completedDate: null, completedHours: null },
-                { id: 104, title: 'Installazione presa USB-C stagno in pozzetto', category: 'Impianto Elettrico', priority: 'Bassa', status: 'todo', createdDate: '2026-11-01', completedDate: null, completedHours: null },
-                { id: 105, title: 'Sostituzione zinco asse elica e controllo baderna', category: 'Carena/Scafo', priority: 'Alta', status: 'done', createdDate: '2026-05-10', completedDate: '2026-05-15', completedHours: 1217.5 },
-                { id: 106, title: 'Verifica tenuta presa a mare scarico WC', category: 'Sicurezza', priority: 'Alta', status: 'done', createdDate: '2026-04-20', completedDate: '2026-04-22', completedHours: 1215.0 }
+                { id: 101, title: 'Tagliando 1.250h: Cambio olio motore, filtro olio e filtro gasolio', category: 'Motore', priority: 'Alta', status: 'todo', createdDate: '2026-11-20', completedDate: null, completedHours: null, periodicDays: 0, nextDueDate: null, lastCheckedDate: null },
+                { id: 102, title: 'Controllo e sostituzione girante pompa acqua di mare', category: 'Motore', priority: 'Alta', status: 'todo', createdDate: '2026-11-22', completedDate: null, completedHours: null, periodicDays: 0, nextDueDate: null, lastCheckedDate: null },
+                { id: 107, title: 'Verifica filtri presa acqua mare motore e dissalatore', category: 'Impianti Idrici/Dissalatore', priority: 'Alta', status: 'periodic', createdDate: '2026-11-01', completedDate: null, completedHours: null, periodicDays: 15, nextDueDate: '2026-12-14', lastCheckedDate: '2026-11-29' },
+                { id: 108, title: 'Controllo livello olio motore Volvo D4 e generatore', category: 'Motore', priority: 'Alta', status: 'periodic', createdDate: '2026-11-01', completedDate: null, completedHours: null, periodicDays: 15, nextDueDate: '2026-12-15', lastCheckedDate: '2026-11-30' },
+                { id: 109, title: 'Pulizia e sanificazione casse acque grigie e pompe sentina', category: 'Impianti Idrici/Dissalatore', priority: 'Media', status: 'periodic', createdDate: '2026-11-01', completedDate: null, completedHours: null, periodicDays: 30, nextDueDate: '2026-12-22', lastCheckedDate: '2026-11-22' },
+                { id: 110, title: 'Pulizia e risciacquo cassa acque nere + controllo sfiato', category: 'Impianti Idrici/Dissalatore', priority: 'Media', status: 'periodic', createdDate: '2026-11-01', completedDate: null, completedHours: null, periodicDays: 30, nextDueDate: '2026-12-26', lastCheckedDate: '2026-11-26' },
+                { id: 103, title: 'Sostituzione drizza randa in Dyneema (usura su puleggia testa d’albero)', category: 'Vela/Attrezzatura', priority: 'Media', status: 'in_progress', createdDate: '2026-11-10', completedDate: null, completedHours: null, periodicDays: 0, nextDueDate: null, lastCheckedDate: null },
+                { id: 104, title: 'Installazione presa USB-C stagno in pozzetto', category: 'Impianto Elettrico', priority: 'Bassa', status: 'todo', createdDate: '2026-11-01', completedDate: null, completedHours: null, periodicDays: 0, nextDueDate: null, lastCheckedDate: null },
+                { id: 105, title: 'Sostituzione zinco asse elica e controllo baderna', category: 'Carena/Scafo', priority: 'Alta', status: 'done', createdDate: '2026-05-10', completedDate: '2026-05-15', completedHours: 1217.5, periodicDays: 0, nextDueDate: null, lastCheckedDate: null },
+                { id: 106, title: 'Verifica tenuta presa a mare scarico WC', category: 'Sicurezza', priority: 'Alta', status: 'done', createdDate: '2026-04-20', completedDate: '2026-04-22', completedHours: 1215.0, periodicDays: 0, nextDueDate: null, lastCheckedDate: null }
             ],
             shopping: [
                 { id: 201, name: 'Kit Girante Pompa Acqua Volvo D4-175', code: 'VP-21951354', category: 'Motore', supplier: 'Volvo Penta Service', qty: 1, price: 68.00, status: 'to_buy', linkedTaskId: 102 },
@@ -1501,27 +1525,107 @@ function doPost(e) {
         }
 
         // ==================== MAINTENANCE TASKS LOGIC ====================
+        function addDaysToISO(isoDate, days) {
+            const base = isoDate && isoDate.includes('-') ? new Date(isoDate + 'T00:00:00') : new Date();
+            const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + Number(days));
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function toggleTaskRecurrenceFields() {
+            const type = document.getElementById('task-recurrence-type').value;
+            const prioWrap = document.getElementById('task-priority-wrap');
+            const perWrap = document.getElementById('task-periodic-wrap');
+            if (type === 'periodic') {
+                prioWrap.classList.add('hidden');
+                perWrap.classList.remove('hidden');
+                perWrap.classList.add('grid');
+                const days = parseInt(document.getElementById('task-period-days').value) || 30;
+                const dueInput = document.getElementById('task-next-due');
+                if (dueInput && !dueInput.value) {
+                    dueInput.value = addDaysToISO(getTodayISO(), days);
+                }
+            } else {
+                prioWrap.classList.remove('hidden');
+                perWrap.classList.add('hidden');
+                perWrap.classList.remove('grid');
+            }
+        }
+
         document.getElementById('task-form').addEventListener('submit', function(e) {
             e.preventDefault();
             const title = document.getElementById('task-title').value;
             const category = document.getElementById('task-category').value;
+            const recType = document.getElementById('task-recurrence-type').value;
             const priority = document.getElementById('task-priority').value;
 
-            appState.tasks.unshift({
-                id: Date.now(),
-                title,
-                category,
-                priority,
-                status: 'todo',
-                createdDate: getTodayISO(),
-                completedDate: null,
-                completedHours: null
-            });
+            if (recType === 'periodic') {
+                const periodicDays = Math.max(1, parseInt(document.getElementById('task-period-days').value) || 30);
+                const nextDueDate = document.getElementById('task-next-due').value || addDaysToISO(getTodayISO(), periodicDays);
+                appState.tasks.unshift({
+                    id: Date.now(),
+                    title,
+                    category,
+                    priority: 'Media',
+                    status: 'periodic',
+                    createdDate: getTodayISO(),
+                    completedDate: null,
+                    completedHours: null,
+                    periodicDays,
+                    nextDueDate,
+                    lastCheckedDate: getTodayISO()
+                });
+                showToast(`Controllo periodico aggiunto (ogni ${periodicDays} gg)!`);
+            } else {
+                appState.tasks.unshift({
+                    id: Date.now(),
+                    title,
+                    category,
+                    priority,
+                    status: 'todo',
+                    createdDate: getTodayISO(),
+                    completedDate: null,
+                    completedHours: null,
+                    periodicDays: 0,
+                    nextDueDate: null,
+                    lastCheckedDate: null
+                });
+                showToast('Attività di manutenzione aggiunta.');
+            }
 
             this.reset();
+            toggleTaskRecurrenceFields();
             saveState();
-            showToast('Attività di manutenzione aggiunta.');
         });
+
+        function confirmPeriodicTaskCheck(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task || !task.periodicDays) return;
+            const today = getTodayISO();
+            const nextDue = addDaysToISO(today, task.periodicDays);
+            task.lastCheckedDate = today;
+            task.nextDueDate = nextDue;
+
+            // Registra anche una voce nello storico completati con data e ore motore
+            appState.tasks.push({
+                id: Date.now(),
+                title: `Controllo eseguito: ${task.title}`,
+                category: task.category,
+                priority: 'Media',
+                status: 'done',
+                createdDate: today,
+                completedDate: today,
+                completedHours: appState.engineHours,
+                periodicDays: 0,
+                nextDueDate: null,
+                lastCheckedDate: null
+            });
+
+            saveState();
+            showToast(`Controllo confermato a ${formatNumberIT(appState.engineHours)} h! Prossimo il ${formatDateIT(nextDue)}.`);
+        }
 
         function filterTasks(filter) {
             appState.currentFilter = filter;
@@ -1729,7 +1833,15 @@ function doPost(e) {
         }
 
         function renderKPIsAndBadges() {
-            const openTasks = appState.tasks.filter(t => t.status !== 'done');
+            const todayISO = getTodayISO();
+            const openTasks = appState.tasks.filter(t => {
+                if (t.status === 'done') return false;
+                if (t.status === 'periodic' && t.nextDueDate) {
+                    const diff = Math.round((new Date(t.nextDueDate + 'T00:00:00') - new Date(todayISO + 'T00:00:00')) / 86400000);
+                    return diff <= 5;
+                }
+                return true;
+            });
             const toBuyItems = appState.shopping.filter(s => s.status === 'to_buy');
             const totalMiles = appState.trips.reduce((sum, t) => sum + (Number(t.miles) || 0), 0);
             const shoppingBudget = toBuyItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
@@ -1759,32 +1871,54 @@ function doPost(e) {
 
         function renderDashboard() {
             const dashTasks = document.getElementById('dash-priority-tasks');
-            const openTasks = appState.tasks.filter(t => t.status !== 'done').slice(0, 4);
-            dashTasks.innerHTML = openTasks.length ? openTasks.map(t => `
-                <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
+            const todayISO = getTodayISO();
+            const openTasks = appState.tasks.filter(t => {
+                if (t.status === 'done') return false;
+                if (t.status === 'periodic' && t.nextDueDate) {
+                    const diff = Math.round((new Date(t.nextDueDate + 'T00:00:00') - new Date(todayISO + 'T00:00:00')) / 86400000);
+                    return diff <= 5;
+                }
+                return true;
+            }).slice(0, 5);
+            dashTasks.innerHTML = openTasks.length ? openTasks.map(t => {
+                const isPeriodic = t.status === 'periodic';
+                return `
+                <div class="p-3.5 rounded-xl border ${isPeriodic ? 'border-sky-200 bg-sky-50/50' : 'border-slate-100 bg-slate-50/70'} flex items-center justify-between gap-3">
                     <div>
-                        <span class="text-[11px] font-bold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md">${t.category}</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md">${t.category}</span>
+                            ${isPeriodic ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">Controllo entro ${formatDateIT(t.nextDueDate)}</span>` : ''}
+                        </div>
                         <p class="text-sm font-semibold text-navy-900 mt-1">${t.title}</p>
                     </div>
-                    <button onclick="updateTaskStatus(${t.id}, 'done')" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
-                        Fatto
-                    </button>
+                    ${isPeriodic ? `
+                        <button onclick="confirmPeriodicTaskCheck(${t.id})" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                            Controllato
+                        </button>
+                    ` : `
+                        <button onclick="updateTaskStatus(${t.id}, 'done')" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                            Fatto
+                        </button>
+                    `}
                 </div>
-            `).join('') : '<p class="text-sm text-slate-400">Nessun lavoro in sospeso.</p>';
+            `;
+            }).join('') : '<p class="text-sm text-slate-400">Nessun lavoro o controllo urgente in sospeso.</p>';
 
             const dashTrips = document.getElementById('dash-recent-trips');
-            dashTrips.innerHTML = appState.trips.slice(0, 4).map(tr => `
-                <div class="py-2.5 flex items-center justify-between border-b border-slate-100 last:border-none text-sm">
-                    <div>
-                        <div class="font-semibold text-navy-900">${tr.route}</div>
-                        <div class="text-xs text-slate-400">${formatDateIT(tr.date)} • ${tr.notes || 'Navigazione regolare'}</div>
+            if (dashTrips) {
+                dashTrips.innerHTML = appState.trips.slice(0, 4).map(tr => `
+                    <div class="py-2.5 flex items-center justify-between border-b border-slate-100 last:border-none text-sm">
+                        <div>
+                            <div class="font-semibold text-navy-900">${tr.route}</div>
+                            <div class="text-xs text-slate-400">${formatDateIT(tr.date)} • ${tr.notes || 'Navigazione regolare'}</div>
+                        </div>
+                        <div class="text-right shrink-0 ml-3">
+                            <span class="font-bold text-ocean-700">${formatNumberIT(tr.miles)} NM</span>
+                            <div class="text-xs text-slate-500">+${formatNumberIT(tr.hoursUsed)} h moto</div>
+                        </div>
                     </div>
-                    <div class="text-right shrink-0 ml-3">
-                        <span class="font-bold text-ocean-700">${formatNumberIT(tr.miles)} NM</span>
-                        <div class="text-xs text-slate-500">+${formatNumberIT(tr.hoursUsed)} h moto</div>
-                    </div>
-                </div>
-            `).join('');
+                `).join('');
+            }
         }
 
         function renderLogbook() {
@@ -1815,7 +1949,9 @@ function doPost(e) {
             if (!container) return;
             const catFilter = document.getElementById('task-category-filter')?.value || 'ALL';
             let filtered = appState.tasks;
-            if (appState.currentFilter === 'todo') {
+            if (appState.currentFilter === 'periodic') {
+                filtered = filtered.filter(t => t.status === 'periodic');
+            } else if (appState.currentFilter === 'todo') {
                 filtered = filtered.filter(t => t.status === 'todo');
             } else if (appState.currentFilter === 'in_progress') {
                 filtered = filtered.filter(t => t.status === 'in_progress');
@@ -1831,8 +1967,57 @@ function doPost(e) {
                 return;
             }
 
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
             container.innerHTML = filtered.map(task => {
+                const isPeriodic = task.status === 'periodic' || (task.periodicDays && task.periodicDays > 0);
                 const isDone = task.status === 'done';
+
+                if (isPeriodic) {
+                    let diffDays = 999;
+                    if (task.nextDueDate && task.nextDueDate.includes('-')) {
+                        const p = task.nextDueDate.split('-');
+                        const due = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+                        due.setHours(0, 0, 0, 0);
+                        diffDays = Math.round((due - today) / 86400000);
+                    }
+                    const isOverdue = diffDays < 0;
+                    const isDueSoon = diffDays <= 5;
+                    const statusBadge = isOverdue
+                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-coral-50 text-coral-700 border-coral-200">Scaduto da ${Math.abs(diffDays)} gg</span>`
+                        : isDueSoon
+                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">${diffDays === 0 ? 'Da controllare oggi' : `Tra ${diffDays} gg`}</span>`
+                        : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">Regolare (${diffDays} gg)</span>`;
+
+                    return `
+                        <div class="bg-white rounded-2xl border ${isOverdue ? 'border-coral-300' : isDueSoon ? 'border-amber-300' : 'border-sky-200'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
+                                        <span class="text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">🔄 Ogni ${task.periodicDays} gg</span>
+                                    </div>
+                                    ${statusBadge}
+                                </div>
+                                <h4 class="font-bold text-navy-900 text-base">${task.title}</h4>
+                                <div class="text-xs text-slate-500 mt-2 space-y-0.5">
+                                    <div>Prossimo controllo previsto: <strong class="text-navy-900">${formatDateIT(task.nextDueDate)}</strong></div>
+                                    ${task.lastCheckedDate ? `<div>Ultimo controllo confermato: <strong>${formatDateIT(task.lastCheckedDate)}</strong></div>` : ''}
+                                </div>
+                            </div>
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <button onclick="confirmPeriodicTaskCheck(${task.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                                    <i data-lucide="check-circle" class="w-4 h-4"></i> Conferma Controllo (+${task.periodicDays} gg)
+                                </button>
+                                <button onclick="deleteTask(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina controllo periodico">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
                 const prioColor = task.priority === 'Alta' ? 'bg-coral-50 text-coral-700 border-coral-200' :
                                   task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                                   'bg-slate-100 text-slate-600 border-slate-200';
