@@ -569,6 +569,107 @@
                     <div id="tasks-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                 </section>
 
+                <!-- Edit Maintenance Task Modal -->
+                <div id="task-edit-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-600 flex items-center justify-center">
+                                    <i data-lucide="wrench" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-navy-900 text-lg">Modifica Manutenzione</h3>
+                                    <p class="text-xs text-slate-500">Aggiorna descrizione, categoria o intervallo</p>
+                                </div>
+                            </div>
+                            <button onclick="closeEditTaskModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form id="edit-task-form" class="space-y-4">
+                            <input type="hidden" id="edit-task-id">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Descrizione Intervento / Controllo</label>
+                                <input type="text" id="edit-task-title" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Categoria</label>
+                                    <select id="edit-task-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                        <option value="Motore">⚙️ Motore</option>
+                                        <option value="Impianti Idrici/Dissalatore">💧 Idrici & Dissalatore</option>
+                                        <option value="Impianto Elettrico">⚡ Impianto Elettrico</option>
+                                        <option value="Vela/Attrezzatura">⛵ Vela & Attrezzatura</option>
+                                        <option value="Carena/Scafo">🚤 Carena & Scafo</option>
+                                        <option value="Sicurezza">🦺 Sicurezza</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tipologia</label>
+                                    <select id="edit-task-type" onchange="toggleEditTaskTypeFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                        <option value="single">🔧 Lavoro Singolo</option>
+                                        <option value="periodic">🔄 Controllo Periodico</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="edit-task-single-wrap" class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Priorità</label>
+                                    <select id="edit-task-priority" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                        <option value="Alta">🔴 Alta</option>
+                                        <option value="Media">🟡 Media</option>
+                                        <option value="Bassa">🟢 Bassa</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Stato</label>
+                                    <select id="edit-task-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                        <option value="todo">Da Fare</option>
+                                        <option value="in_progress">In Corso</option>
+                                        <option value="done">Completato</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="edit-task-periodic-wrap" class="hidden grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Intervallo (Giorni)</label>
+                                    <input type="number" min="1" max="730" id="edit-task-period-days" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Prossimo Controllo</label>
+                                    <input type="date" id="edit-task-next-due" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                            </div>
+                            <div class="flex gap-3 pt-2">
+                                <button type="button" onclick="closeEditTaskModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
+                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva Modifiche</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Confirm Delete Maintenance Task Modal -->
+                <div id="delete-task-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-xl bg-coral-50 text-coral-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="trash-2" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-navy-900 text-lg">Elimina Attività Manutenzione</h3>
+                                <p class="text-xs text-slate-500">Conferma cancellazione definitiva</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                            Sei sicuro di voler eliminare definitivamente <strong id="delete-task-name" class="text-navy-900">questa attività</strong> dalla scheda manutenzioni?
+                        </p>
+                        <div class="flex gap-3">
+                            <button type="button" onclick="closeDeleteTaskModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
+                            <button type="button" onclick="confirmDeleteTask()" class="flex-1 py-2.5 px-4 rounded-xl bg-coral-600 text-white font-semibold text-sm hover:bg-coral-500 shadow-sm transition">Sì, Elimina</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- ==================== 4. SPARE PARTS & SHOPPING VIEW ==================== -->
                 <section id="view-shopping" class="hidden space-y-6">
                     <!-- Add Item Form -->
@@ -1657,10 +1758,119 @@ function doPost(e) {
             saveState();
         }
 
-        function deleteTask(taskId) {
-            appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+        function openEditTaskModal(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const isPeriodic = task.status === 'periodic' || (task.periodicDays && task.periodicDays > 0);
+            document.getElementById('edit-task-id').value = task.id;
+            document.getElementById('edit-task-title').value = task.title;
+            document.getElementById('edit-task-category').value = task.category;
+            document.getElementById('edit-task-type').value = isPeriodic ? 'periodic' : 'single';
+            document.getElementById('edit-task-priority').value = task.priority || 'Media';
+            document.getElementById('edit-task-status').value = isPeriodic ? 'todo' : (task.status || 'todo');
+            document.getElementById('edit-task-period-days').value = task.periodicDays || 30;
+            document.getElementById('edit-task-next-due').value = task.nextDueDate || addDaysToISO(getTodayISO(), task.periodicDays || 30);
+
+            toggleEditTaskTypeFields();
+            const modal = document.getElementById('task-edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function toggleEditTaskTypeFields() {
+            const type = document.getElementById('edit-task-type').value;
+            const singleWrap = document.getElementById('edit-task-single-wrap');
+            const periodicWrap = document.getElementById('edit-task-periodic-wrap');
+            if (type === 'periodic') {
+                singleWrap.classList.add('hidden');
+                singleWrap.classList.remove('grid');
+                periodicWrap.classList.remove('hidden');
+                periodicWrap.classList.add('grid');
+            } else {
+                singleWrap.classList.remove('hidden');
+                singleWrap.classList.add('grid');
+                periodicWrap.classList.add('hidden');
+                periodicWrap.classList.remove('grid');
+            }
+        }
+
+        function closeEditTaskModal() {
+            const modal = document.getElementById('task-edit-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        const editTaskFormEl = document.getElementById('edit-task-form');
+        if (editTaskFormEl) {
+            editTaskFormEl.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const id = Number(document.getElementById('edit-task-id').value);
+                const task = appState.tasks.find(t => t.id === id);
+                if (!task) return;
+
+                const title = document.getElementById('edit-task-title').value.trim();
+                const category = document.getElementById('edit-task-category').value;
+                const type = document.getElementById('edit-task-type').value;
+
+                task.title = title;
+                task.category = category;
+
+                if (type === 'periodic') {
+                    const periodDays = Math.max(1, parseInt(document.getElementById('edit-task-period-days').value) || 30);
+                    const nextDue = document.getElementById('edit-task-next-due').value || addDaysToISO(getTodayISO(), periodDays);
+                    task.status = 'periodic';
+                    task.periodicDays = periodDays;
+                    task.nextDueDate = nextDue;
+                    task.completedDate = null;
+                    task.completedHours = null;
+                } else {
+                    const newStatus = document.getElementById('edit-task-status').value;
+                    task.priority = document.getElementById('edit-task-priority').value;
+                    task.periodicDays = 0;
+                    task.nextDueDate = null;
+                    task.status = newStatus;
+                    if (newStatus === 'done' && !task.completedDate) {
+                        task.completedDate = getTodayISO();
+                        task.completedHours = appState.engineHours;
+                    } else if (newStatus !== 'done') {
+                        task.completedDate = null;
+                        task.completedHours = null;
+                    }
+                }
+
+                closeEditTaskModal();
+                saveState();
+                showToast('Scheda manutenzione aggiornata!');
+            });
+        }
+
+        let pendingDeleteTaskId = null;
+
+        function openDeleteTaskModal(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            pendingDeleteTaskId = taskId;
+            document.getElementById('delete-task-name').textContent = task.title;
+            const modal = document.getElementById('delete-task-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteTaskModal() {
+            pendingDeleteTaskId = null;
+            const modal = document.getElementById('delete-task-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteTask() {
+            if (!pendingDeleteTaskId) return;
+            appState.tasks = appState.tasks.filter(t => t.id !== pendingDeleteTaskId);
+            closeDeleteTaskModal();
             saveState();
-            showToast('Attività rimossa.', 'info');
+            showToast('Attività di manutenzione eliminata.', 'info');
         }
 
         // ==================== SHOPPING & SPARE PARTS LOGIC ====================
@@ -2010,9 +2220,14 @@ function doPost(e) {
                                 <button onclick="confirmPeriodicTaskCheck(${task.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
                                     <i data-lucide="check-circle" class="w-4 h-4"></i> Conferma Controllo (+${task.periodicDays} gg)
                                 </button>
-                                <button onclick="deleteTask(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina controllo periodico">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica controllo periodico">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="openDeleteTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina controllo periodico">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -2052,9 +2267,14 @@ function doPost(e) {
                                     </button>
                                 `}
                             </div>
-                            <button onclick="deleteTask(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina attività">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica attività">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="openDeleteTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina attività">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -2105,29 +2325,6 @@ function doPost(e) {
             }).join('');
         }
 
-        function computeDocumentMeta(doc) {
-            if (!doc.expiry || doc.expiry === 'Illimitata') {
-                return { status: 'ok', daysLeft: 9999 };
-            }
-            const parts = String(doc.expiry).split('-');
-            if (parts.length !== 3) {
-                return { status: 'ok', daysLeft: 9999 };
-            }
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const expDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-            expDate.setHours(0, 0, 0, 0);
-            const diffDays = Math.round((expDate - today) / (1000 * 60 * 60 * 24));
-
-            let status = 'ok';
-            if (diffDays <= 20) {
-                status = 'urgent';
-            } else if (diffDays <= 60) {
-                status = 'warning';
-            }
-            return { status, daysLeft: diffDays };
-        }
-
         function addMonthsToISO(isoDate, months) {
             const base = isoDate && isoDate.includes('-') ? new Date(isoDate + 'T00:00:00') : new Date();
             const d = new Date(base.getFullYear(), base.getMonth() + Number(months), base.getDate());
@@ -2137,9 +2334,52 @@ function doPost(e) {
             return `${y}-${m}-${day}`;
         }
 
+        function computeDocStatus(doc) {
+            if (!doc.expiry || doc.expiry === 'Illimitata') {
+                return { status: 'ok', daysLeft: 999, isExpired: false };
+            }
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const parts = String(doc.expiry).split('-');
+            if (parts.length !== 3) return { status: 'ok', daysLeft: 999, isExpired: false };
+            const exp = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            exp.setHours(0, 0, 0, 0);
+            const diffDays = Math.round((exp - today) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) return { status: 'urgent', daysLeft: diffDays, isExpired: true };
+            if (diffDays <= 20) return { status: 'urgent', daysLeft: diffDays, isExpired: false };
+            if (diffDays <= 60) return { status: 'warning', daysLeft: diffDays, isExpired: false };
+            return { status: 'ok', daysLeft: diffDays, isExpired: false };
+        }
+
+        function toggleDocTypeFields() {
+            const typeEl = document.getElementById('doc-type-input');
+            if (!typeEl) return;
+            const type = typeEl.value;
+            const fixedWrap = document.getElementById('doc-fixed-date-wrap');
+            const periodicWrap = document.getElementById('doc-periodic-wrap');
+            if (type === 'fixed') {
+                fixedWrap.classList.remove('hidden');
+                periodicWrap.classList.add('hidden');
+                periodicWrap.classList.remove('grid');
+            } else if (type === 'periodic') {
+                fixedWrap.classList.add('hidden');
+                periodicWrap.classList.remove('hidden');
+                periodicWrap.classList.add('grid');
+                const months = parseInt(document.getElementById('doc-period-months-input').value) || 12;
+                if (!document.getElementById('doc-next-check-input').value) {
+                    document.getElementById('doc-next-check-input').value = addMonthsToISO(getTodayISO(), months);
+                }
+            } else {
+                fixedWrap.classList.add('hidden');
+                periodicWrap.classList.add('hidden');
+                periodicWrap.classList.remove('grid');
+            }
+        }
+
         function openDocModal(docId = null) {
             const modal = document.getElementById('doc-modal');
             const titleEl = document.getElementById('doc-modal-title');
+            if (!modal || !titleEl) return;
             if (docId) {
                 const doc = appState.documents.find(d => d.id === docId);
                 if (!doc) return;
@@ -2152,41 +2392,22 @@ function doPost(e) {
                 if (doc.periodicMonths && doc.periodicMonths > 0) {
                     document.getElementById('doc-type-input').value = 'periodic';
                     document.getElementById('doc-period-months-input').value = doc.periodicMonths;
-                    document.getElementById('doc-next-check-input').value = doc.expiry && doc.expiry.includes('-') ? doc.expiry : addMonthsToISO(getTodayISO(), doc.periodicMonths);
-                } else if (doc.expiry === 'Illimitata') {
+                    document.getElementById('doc-next-check-input').value = doc.expiry && doc.expiry !== 'Illimitata' ? doc.expiry : '';
+                } else if (!doc.expiry || doc.expiry === 'Illimitata') {
                     document.getElementById('doc-type-input').value = 'unlimited';
                 } else {
                     document.getElementById('doc-type-input').value = 'fixed';
-                    document.getElementById('doc-expiry-input').value = doc.expiry || getTodayISO();
+                    document.getElementById('doc-expiry-input').value = doc.expiry;
                 }
             } else {
                 titleEl.textContent = 'Nuovo Documento / Controllo Periodico';
                 document.getElementById('doc-form').reset();
                 document.getElementById('doc-edit-id').value = '';
                 document.getElementById('doc-type-input').value = 'fixed';
-                document.getElementById('doc-expiry-input').value = addMonthsToISO(getTodayISO(), 12);
-                document.getElementById('doc-period-months-input').value = 12;
-                document.getElementById('doc-next-check-input').value = addMonthsToISO(getTodayISO(), 12);
             }
             toggleDocTypeFields();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-        }
-
-        function toggleDocTypeFields() {
-            const type = document.getElementById('doc-type-input').value;
-            const fixedWrap = document.getElementById('doc-fixed-date-wrap');
-            const periodicWrap = document.getElementById('doc-periodic-wrap');
-            fixedWrap.classList.add('hidden');
-            periodicWrap.classList.add('hidden');
-            periodicWrap.classList.remove('grid');
-
-            if (type === 'fixed') {
-                fixedWrap.classList.remove('hidden');
-            } else if (type === 'periodic') {
-                periodicWrap.classList.remove('hidden');
-                periodicWrap.classList.add('grid');
-            }
         }
 
         function closeDocModal() {
@@ -2221,31 +2442,33 @@ function doPost(e) {
             appState.documents = appState.documents.filter(d => d.id !== pendingDeleteDocId);
             closeDeleteDocModal();
             saveState();
-            showToast('Voce rimossa da Scadenze & Dotazioni.', 'info');
+            showToast('Voce rimossa dalle scadenze e dotazioni.', 'info');
         }
 
-        function markPeriodicCheckDone(docId) {
+        function markPeriodicDocChecked(docId) {
             const doc = appState.documents.find(d => d.id === docId);
             if (!doc || !doc.periodicMonths) return;
             const today = getTodayISO();
-            const nextDate = addMonthsToISO(today, doc.periodicMonths);
+            const nextExpiry = addMonthsToISO(today, doc.periodicMonths);
             doc.lastChecked = today;
-            doc.expiry = nextDate;
+            doc.expiry = nextExpiry;
 
-            // Registra automaticamente l'avvenuto controllo nello storico manutenzioni
             appState.tasks.unshift({
                 id: Date.now(),
-                title: `Controllo periodico eseguito: ${doc.title} (Prossimo: ${formatDateIT(nextDate)})`,
+                title: `Controllo periodico eseguito: ${doc.title}`,
                 category: 'Sicurezza',
                 priority: 'Media',
                 status: 'done',
                 createdDate: today,
                 completedDate: today,
-                completedHours: appState.engineHours
+                completedHours: appState.engineHours,
+                periodicDays: 0,
+                nextDueDate: null,
+                lastCheckedDate: null
             });
 
             saveState();
-            showToast(`Controllo confermato! Prossima scadenza impostata al ${formatDateIT(nextDate)}.`);
+            showToast(`Controllo confermato! Prossima scadenza impostata al ${formatDateIT(nextExpiry)}.`);
         }
 
         const docFormEl = document.getElementById('doc-form');
@@ -2254,16 +2477,16 @@ function doPost(e) {
                 e.preventDefault();
                 const editId = document.getElementById('doc-edit-id').value;
                 const title = document.getElementById('doc-title-input').value.trim();
-                const docType = document.getElementById('doc-type-input').value;
+                const type = document.getElementById('doc-type-input').value;
                 const driveUrl = document.getElementById('doc-drive-url-input').value.trim();
                 const notes = document.getElementById('doc-notes-input').value.trim();
 
                 let expiry = 'Illimitata';
                 let periodicMonths = 0;
 
-                if (docType === 'fixed') {
+                if (type === 'fixed') {
                     expiry = document.getElementById('doc-expiry-input').value || getTodayISO();
-                } else if (docType === 'periodic') {
+                } else if (type === 'periodic') {
                     periodicMonths = Math.max(1, parseInt(document.getElementById('doc-period-months-input').value) || 12);
                     expiry = document.getElementById('doc-next-check-input').value || addMonthsToISO(getTodayISO(), periodicMonths);
                 }
@@ -2288,7 +2511,7 @@ function doPost(e) {
                         driveUrl,
                         notes
                     });
-                    showToast('Nuova voce aggiunta in Scadenze & Dotazioni!');
+                    showToast('Nuova voce aggiunta a Scadenze & Dotazioni!');
                 }
                 closeDocModal();
                 saveState();
@@ -2297,85 +2520,83 @@ function doPost(e) {
 
         function renderDocuments() {
             const container = document.getElementById('documents-container');
+            const dashAlerts = document.getElementById('dash-alerts');
+            const docsDot = document.getElementById('badge-docs-dot');
             if (!container) return;
 
-            // Aggiorna anche il pallino di avviso nel menu e gli alert in Dashboard
-            const computedDocs = appState.documents.map(doc => ({
-                ...doc,
-                ...computeDocumentMeta(doc)
-            }));
+            const enrichedDocs = appState.documents.map(doc => {
+                const comp = computeDocStatus(doc);
+                return { ...doc, status: comp.status, daysLeft: comp.daysLeft, isExpired: comp.isExpired };
+            });
 
-            const hasUrgentOrWarning = computedDocs.some(d => d.status !== 'ok');
-            const dotEl = document.getElementById('badge-docs-dot');
-            if (dotEl) {
-                dotEl.className = hasUrgentOrWarning ? 'w-2 h-2 rounded-full bg-coral-500' : 'w-2 h-2 rounded-full bg-emerald-400';
+            if (docsDot) {
+                const hasAlerts = enrichedDocs.some(d => d.status !== 'ok');
+                docsDot.classList.toggle('hidden', !hasAlerts);
             }
 
-            const dashAlerts = document.getElementById('dash-alerts');
             if (dashAlerts) {
-                const alerts = computedDocs.filter(d => d.status !== 'ok');
+                const alerts = enrichedDocs.filter(d => d.status !== 'ok');
                 dashAlerts.innerHTML = alerts.length ? alerts.map(a => `
                     <div class="p-3 rounded-xl border ${a.status === 'urgent' ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between text-xs">
                         <div>
                             <div class="font-bold">${a.title}</div>
-                            <div class="opacity-80 mt-0.5">${a.daysLeft < 0 ? `Scaduto da ${Math.abs(a.daysLeft)} gg` : `Scadenza: ${formatDateIT(a.expiry)} (${a.daysLeft} gg)`}</div>
+                            <div class="opacity-80 mt-0.5">${a.isExpired ? `Scaduto il ${formatDateIT(a.expiry)}` : `Scadenza: ${formatDateIT(a.expiry)} (${a.daysLeft} gg)`}</div>
                         </div>
-                        <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${a.daysLeft < 0 ? 'SCADUTO' : a.status === 'urgent' ? 'URGENTE' : 'IN SCADENZA'}</span>
+                        <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${a.isExpired ? 'SCADUTO' : a.status === 'urgent' ? 'URGENTE' : 'IN SCADENZA'}</span>
                     </div>
-                `).join('') : '<p class="text-xs text-slate-400">Tutti i documenti e i controlli periodici sono in regola.</p>';
+                `).join('') : '<p class="text-xs text-slate-400">Tutti i documenti e le dotazioni sono regolari.</p>';
             }
 
-            container.innerHTML = computedDocs.map(doc => {
-                const isExpired = doc.daysLeft < 0;
+            container.innerHTML = enrichedDocs.map(doc => {
                 const badgeMap = {
                     ok: { label: 'Valido', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'check-circle-2' },
                     warning: { label: 'In Scadenza', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'alert-triangle' },
-                    urgent: { label: isExpired ? 'Scaduto' : 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', icon: 'alert-octagon' }
+                    urgent: { label: doc.isExpired ? 'Scaduto' : 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', icon: 'alert-octagon' }
                 };
                 const st = badgeMap[doc.status] || badgeMap.ok;
                 const hasLink = doc.driveUrl && doc.driveUrl.trim().length > 0;
                 const isPeriodic = doc.periodicMonths && doc.periodicMonths > 0;
 
-                let remainingLabel = 'Nessun rinnovo';
+                let daysLabel = 'Nessun rinnovo';
                 if (doc.expiry !== 'Illimitata') {
-                    if (doc.daysLeft < 0) remainingLabel = `Scaduto da ${Math.abs(doc.daysLeft)} gg`;
-                    else if (doc.daysLeft === 0) remainingLabel = 'Scade oggi!';
-                    else remainingLabel = `Rimanenti: ${doc.daysLeft} gg`;
+                    daysLabel = doc.isExpired
+                        ? `Scaduto da ${Math.abs(doc.daysLeft)} gg`
+                        : `Rimanenti: ${doc.daysLeft} gg`;
                 }
 
                 return `
-                    <div class="bg-white rounded-2xl border ${doc.status === 'urgent' ? 'border-coral-200' : 'border-slate-200/80'} p-5 shadow-sm flex flex-col justify-between gap-3">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-3">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-2">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
-                                        <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i> ${st.label}
-                                    </span>
-                                    ${isPeriodic ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">Ogni ${doc.periodicMonths} mesi</span>` : ''}
-                                </div>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
+                                    <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i> ${st.label}
+                                </span>
                                 <span class="text-xs font-mono font-semibold text-slate-500">${doc.expiry === 'Illimitata' ? 'Illimitata' : formatDateIT(doc.expiry)}</span>
                             </div>
-                            <h4 class="font-bold text-navy-900 text-base">${doc.title}</h4>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="font-bold text-navy-900 text-base">${doc.title}</h4>
+                                ${isPeriodic ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">Ogni ${doc.periodicMonths} mesi</span>` : ''}
+                            </div>
                             <p class="text-xs text-slate-500 mt-1">${doc.notes}</p>
-                            ${isPeriodic && doc.lastChecked ? `<p class="text-[11px] text-slate-400 mt-1.5">Ultimo controllo effettuato: <strong>${formatDateIT(doc.lastChecked)}</strong></p>` : ''}
+                            ${isPeriodic && doc.lastChecked ? `<p class="text-[11px] text-slate-400 mt-1">Ultimo controllo: <strong>${formatDateIT(doc.lastChecked)}</strong></p>` : ''}
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                            <span class="${doc.status === 'urgent' ? 'text-coral-600 font-semibold' : 'text-slate-400'} truncate">${remainingLabel}</span>
+                            <span class="text-slate-400 truncate">${daysLabel}</span>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 ${isPeriodic ? `
-                                    <button onclick="markPeriodicCheckDone(${doc.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition shadow-sm" title="Conferma controllo e rinvia di ${doc.periodicMonths} mesi">
+                                    <button onclick="markPeriodicDocChecked(${doc.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition shadow-sm" title="Conferma controllo eseguito oggi e rinnova di ${doc.periodicMonths} mesi">
                                         <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Controllato
                                     </button>
                                 ` : ''}
                                 ${hasLink ? `
-                                    <a href="${doc.driveUrl}" target="_blank" rel="noopener noreferrer" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition shadow-sm" title="Apri documento PDF su Google Drive">
-                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> PDF
+                                    <a href="${doc.driveUrl}" target="_blank" rel="noopener noreferrer" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition shadow-sm" title="Apri documento PDF su Drive">
+                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Drive
                                     </a>
-                                ` : (!isPeriodic ? `
-                                    <button onclick="openDocModal(${doc.id})" class="bg-slate-100 hover:bg-ocean-50 text-slate-600 hover:text-ocean-700 font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition">
+                                ` : `
+                                    <button onclick="openDocModal(${doc.id})" class="bg-slate-100 hover:bg-ocean-50 text-slate-600 hover:text-ocean-700 font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition" title="Allega link Google Drive">
                                         <i data-lucide="link" class="w-3.5 h-3.5"></i> Drive
                                     </button>
-                                ` : '')}
+                                `}
                                 <button onclick="openDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                 </button>
