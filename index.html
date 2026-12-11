@@ -641,15 +641,73 @@
                                 <i data-lucide="shield-check" class="w-5 h-5 text-ocean-600"></i>
                                 Documenti di Bordo, Revisioni & Dotazioni di Sicurezza
                             </h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Monitoraggio scadenze legali, assicurative e dotazioni di sicurezza S/Y GOOD GAME</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Monitoraggio scadenze e accesso rapido ai PDF su Google Drive di S/Y GOOD GAME</p>
                         </div>
-                        <button onclick="exportCSV('documents')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 self-start sm:self-auto">
-                            <i data-lucide="download" class="w-4 h-4 text-ocean-600"></i> Esporta CSV Scadenze
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                            <button onclick="openDocModal()" class="text-xs bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi Documento / Link Drive
+                            </button>
+                            <button onclick="exportCSV('documents')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5">
+                                <i data-lucide="download" class="w-4 h-4 text-ocean-600"></i> CSV Scadenze
+                            </button>
+                        </div>
                     </div>
 
                     <div id="documents-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </section>
+
+                <!-- Document & Google Drive Link Modal -->
+                <div id="doc-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-600 flex items-center justify-center">
+                                    <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 id="doc-modal-title" class="font-bold text-navy-900 text-lg">Documento di Bordo</h3>
+                                    <p class="text-xs text-slate-500">Collega il file PDF da Google Drive e imposta la scadenza</p>
+                                </div>
+                            </div>
+                            <button onclick="closeDocModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form id="doc-form" class="space-y-4">
+                            <input type="hidden" id="doc-edit-id">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nome Documento / Dotazione</label>
+                                <input type="text" id="doc-title-input" placeholder="Es. Licenza di Navigazione" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Scadenza (o Illimitata)</label>
+                                    <input type="text" id="doc-expiry-input" placeholder="2027-05-30 o Illimitata" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Stato</label>
+                                    <select id="doc-status-input" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                        <option value="ok">🟢 Valido</option>
+                                        <option value="warning">🟡 In Scadenza</option>
+                                        <option value="urgent">🔴 Scadenza Imminente</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Link Google Drive (PDF / Scansione)</label>
+                                <input type="url" id="doc-drive-url-input" placeholder="https://drive.google.com/file/d/..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Note</label>
+                                <input type="text" id="doc-notes-input" placeholder="Es. Originale in carteggio, copia in Drive" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="flex gap-3 pt-2">
+                                <button type="button" onclick="closeDocModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
+                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva Documento</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
 
                 <!-- ==================== 6. REPORTS & PDF EXPORT VIEW ==================== -->
                 <section id="view-reports" class="hidden space-y-6">
@@ -868,8 +926,8 @@ function doPost(e) {
   writeSheet('Ricambi_Acquisti', ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'],
     (payload.shopping || []).map(s => [s.id, s.name, s.code, s.category || 'Motore', s.supplier || '', s.qty, s.price, s.qty * s.price, s.status]));
 
-  writeSheet('Scadenze', ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Note'],
-    (payload.documents || []).map(d => [d.title, d.expiry, d.status, d.notes]));
+  writeSheet('Scadenze', ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Link_Drive', 'Note'],
+    (payload.documents || []).map(d => [d.title, d.expiry, d.status, d.driveUrl || '', d.notes]));
 
   return ContentService.createTextOutput(JSON.stringify({ status: 'synced', timestamp: new Date().toISOString() }))
     .setMimeType(ContentService.MimeType.JSON);
@@ -949,12 +1007,13 @@ function doPost(e) {
                 { id: 205, name: 'Anodo Zinco ogiva elica Flexofold', code: 'FF-ANODE-64', category: 'Carena/Scafo', supplier: 'Osculati', qty: 2, price: 32.00, status: 'bought', linkedTaskId: 105 }
             ],
             documents: [
-                { id: 301, title: 'Certificato di Sicurezza (RINA)', expiry: '2027-04-15', status: 'ok', daysLeft: 125, notes: 'Visita periodica quinquennale regolare.' },
-                { id: 302, title: 'Polizza Corpi & RC Imbarcazione', expiry: '2027-01-20', status: 'warning', daysLeft: 40, notes: 'Rinnovo annuale Pantaenius in scadenza.' },
-                { id: 303, title: 'Revisione Zattera Autogonfiabile (8p)', expiry: '2026-12-28', status: 'urgent', daysLeft: 17, notes: 'Consegnare al centro revisioni entro fine mese!' },
-                { id: 304, title: 'Fuochi e Razzi di Segnalazione', expiry: '2028-06-30', status: 'ok', daysLeft: 567, notes: 'Kit senza limiti dalla costa.' },
-                { id: 305, title: 'Carena & Antivegetativa Autolevigante', expiry: '2027-05-01', status: 'ok', daysLeft: 141, notes: 'Applicato International Micron 350 Blu Navy.' },
-                { id: 306, title: 'Licenza Esercizio RTF / VHF', expiry: 'Illimitata', status: 'ok', daysLeft: 999, notes: 'Nominativo internazionale a bordo.' }
+                { id: 300, title: 'Licenza di Navigazione', expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Immatricolazione unità da diporto S/Y GOOD GAME.' },
+                { id: 301, title: 'Certificato di Sicurezza (RINA)', expiry: '2027-04-15', status: 'ok', daysLeft: 125, driveUrl: '', notes: 'Visita periodica quinquennale regolare.' },
+                { id: 302, title: 'Polizza Corpi & RC Imbarcazione', expiry: '2027-01-20', status: 'warning', daysLeft: 40, driveUrl: '', notes: 'Rinnovo annuale Pantaenius in scadenza.' },
+                { id: 303, title: 'Revisione Zattera Autogonfiabile (8p)', expiry: '2026-12-28', status: 'urgent', daysLeft: 17, driveUrl: '', notes: 'Consegnare al centro revisioni entro fine mese!' },
+                { id: 304, title: 'Fuochi e Razzi di Segnalazione', expiry: '2028-06-30', status: 'ok', daysLeft: 567, driveUrl: '', notes: 'Kit senza limiti dalla costa.' },
+                { id: 305, title: 'Carena & Antivegetativa Autolevigante', expiry: '2027-05-01', status: 'ok', daysLeft: 141, driveUrl: '', notes: 'Applicato International Micron 350 Blu Navy.' },
+                { id: 306, title: 'Licenza Esercizio RTF / VHF', expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Nominativo internazionale a bordo.' }
             ]
         };
 
@@ -1418,35 +1477,37 @@ function doPost(e) {
                                   task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                                   'bg-slate-100 text-slate-600 border-slate-200';
                 return `
-                    <div class="bg-white rounded-2xl border ${isDone ? 'border-emerald-200/80 bg-emerald-50/10' : 'border-slate-200/80'} p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div class="bg-white rounded-2xl border ${isDone ? 'border-slate-200/60 opacity-80' : 'border-slate-200'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
                                 <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
                                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${prioColor}">Priorità ${task.priority}</span>
                             </div>
                             <h4 class="font-bold text-navy-900 text-base ${isDone ? 'line-through text-slate-500' : ''}">${task.title}</h4>
                             <p class="text-xs text-slate-400 mt-1.5">
-                                ${isDone ? `Completato il ${formatDateIT(task.completedDate)} a ${formatNumberIT(task.completedHours)} h motore` : `Inserito il ${formatDateIT(task.createdDate)}`}
+                                ${isDone
+                                    ? `✅ Completato il ${formatDateIT(task.completedDate)} a <strong>${formatNumberIT(task.completedHours)} h</strong> motore`
+                                    : `Inserito il ${formatDateIT(task.createdDate)}`}
                             </p>
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5">
                                 ${!isDone ? `
-                                    <button onclick="updateTaskStatus(${task.id}, 'done')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition flex items-center gap-1">
+                                    <button onclick="updateTaskStatus(${task.id}, 'done')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition">
                                         <i data-lucide="check" class="w-3.5 h-3.5"></i> Segna Fatto
                                     </button>
                                     ${task.status !== 'in_progress' ? `
-                                        <button onclick="updateTaskStatus(${task.id}, 'in_progress')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition">
+                                        <button onclick="updateTaskStatus(${task.id}, 'in_progress')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
                                             In Corso
                                         </button>
                                     ` : ''}
                                 ` : `
                                     <button onclick="updateTaskStatus(${task.id}, 'todo')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
-                                        Riapri
+                                        Riapri Lavoro
                                     </button>
                                 `}
                             </div>
-                            <button onclick="deleteTask(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition">
+                            <button onclick="deleteTask(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina attività">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </div>
@@ -1457,43 +1518,39 @@ function doPost(e) {
 
         function renderShopping() {
             const tbody = document.getElementById('shopping-table-body');
+            if (!tbody) return;
             tbody.innerHTML = appState.shopping.map(item => {
-                const linkedTask = appState.tasks.find(t => t.id === item.linkedTaskId);
-                const subtotal = item.price * item.qty;
-
-                const statusMap = {
-                    to_buy: { label: 'Da Acquistare', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-                    bought: { label: 'Acquistato (A bordo)', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
-                    installed: { label: 'Installato / Sostituito', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
-                };
-                const st = statusMap[item.status];
+                const linkedTask = item.linkedTaskId ? appState.tasks.find(t => t.id === item.linkedTaskId) : null;
+                const statusBadge = item.status === 'to_buy'
+                    ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Da Acquistare</span>'
+                    : item.status === 'bought'
+                    ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">A Bordo</span>'
+                    : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Installato</span>';
 
                 return `
                     <tr class="hover:bg-slate-50 transition ${item.status === 'installed' ? 'opacity-65' : ''}">
                         <td class="py-3.5 px-4">
-                            <div class="font-semibold text-navy-900">${item.name}</div>
-                            <div class="text-xs text-slate-400 font-mono">${item.code} ${item.supplier && item.supplier !== '-' ? '• ' + item.supplier : ''}</div>
+                            <div class="font-bold text-navy-900">${item.name}</div>
+                            <div class="text-xs text-slate-500 font-mono">${item.code} • <span class="font-sans">${item.supplier || '-'}</span></div>
                         </td>
-                        <td class="py-3.5 px-4 text-xs text-slate-600 max-w-[220px]">
-                            <div class="font-semibold text-slate-700 mb-0.5">${item.category || 'Motore'}</div>
-                            ${linkedTask ? `<span class="inline-flex items-center gap-1 text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md truncate max-w-full"><i data-lucide="link" class="w-3 h-3 shrink-0"></i> ${linkedTask.title}</span>` : ''}
+                        <td class="py-3.5 px-4">
+                            <span class="text-xs font-semibold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md">${item.category || 'Motore'}</span>
+                            ${linkedTask ? `<div class="text-xs text-slate-500 mt-1 truncate max-w-[200px]" title="${linkedTask.title}">↳ ${linkedTask.title}</div>` : ''}
                         </td>
-                        <td class="py-3.5 px-4 text-center font-semibold">${item.qty}</td>
-                        <td class="py-3.5 px-4 text-right font-mono font-semibold text-navy-900">${formatCurrencyIT(subtotal)}</td>
-                        <td class="py-3.5 px-4 text-center">
-                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls} whitespace-nowrap">${st.label}</span>
-                        </td>
+                        <td class="py-3.5 px-4 text-center font-bold text-navy-900">${item.qty}</td>
+                        <td class="py-3.5 px-4 text-right font-mono font-bold text-navy-900">${formatCurrencyIT(item.price * item.qty)}</td>
+                        <td class="py-3.5 px-4 text-center">${statusBadge}</td>
                         <td class="py-3.5 px-4 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-1.5">
                                 ${item.status !== 'installed' ? `
-                                    <button onclick="cycleShoppingStatus(${item.id}, 'buy')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 transition">
-                                        ${item.status === 'to_buy' ? 'Acquistato' : 'Da comprare'}
+                                    <button onclick="cycleShoppingStatus(${item.id}, 'buy')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border ${item.status === 'to_buy' ? 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'} transition">
+                                        ${item.status === 'to_buy' ? 'Segna Preso' : 'Rimetti in Lista'}
                                     </button>
-                                    <button onclick="cycleShoppingStatus(${item.id}, 'install')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" title="Registra installazione nello storico manutenzione">
+                                    <button onclick="cycleShoppingStatus(${item.id}, 'install')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
                                         Installato
                                     </button>
                                 ` : ''}
-                                <button onclick="deleteShoppingItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition">
+                                <button onclick="deleteShoppingItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
@@ -1502,6 +1559,76 @@ function doPost(e) {
                 `;
             }).join('');
         }
+
+        function openDocModal(docId = null) {
+            const modal = document.getElementById('doc-modal');
+            const titleEl = document.getElementById('doc-modal-title');
+            if (docId) {
+                const doc = appState.documents.find(d => d.id === docId);
+                if (!doc) return;
+                titleEl.textContent = 'Modifica Documento / Link Drive';
+                document.getElementById('doc-edit-id').value = doc.id;
+                document.getElementById('doc-title-input').value = doc.title;
+                document.getElementById('doc-expiry-input').value = doc.expiry;
+                document.getElementById('doc-status-input').value = doc.status;
+                document.getElementById('doc-drive-url-input').value = doc.driveUrl || '';
+                document.getElementById('doc-notes-input').value = doc.notes || '';
+            } else {
+                titleEl.textContent = 'Nuovo Documento di Bordo';
+                document.getElementById('doc-form').reset();
+                document.getElementById('doc-edit-id').value = '';
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDocModal() {
+            const modal = document.getElementById('doc-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('doc-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('doc-edit-id').value;
+            const title = document.getElementById('doc-title-input').value.trim();
+            const expiry = document.getElementById('doc-expiry-input').value.trim();
+            const status = document.getElementById('doc-status-input').value;
+            const driveUrl = document.getElementById('doc-drive-url-input').value.trim();
+            const notes = document.getElementById('doc-notes-input').value.trim();
+
+            let daysLeft = 999;
+            if (expiry && expiry !== 'Illimitata' && expiry.includes('-')) {
+                const diffMs = new Date(expiry) - new Date();
+                daysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+            }
+
+            if (editId) {
+                const doc = appState.documents.find(d => d.id === Number(editId));
+                if (doc) {
+                    doc.title = title;
+                    doc.expiry = expiry;
+                    doc.status = status;
+                    doc.daysLeft = daysLeft;
+                    doc.driveUrl = driveUrl;
+                    doc.notes = notes;
+                }
+                showToast('Documento aggiornato!');
+            } else {
+                appState.documents.unshift({
+                    id: Date.now(),
+                    title,
+                    expiry,
+                    status,
+                    daysLeft,
+                    driveUrl,
+                    notes
+                });
+                showToast('Nuovo documento aggiunto!');
+            }
+            closeDocModal();
+            saveState();
+        });
 
         function renderDocuments() {
             const container = document.getElementById('documents-container');
@@ -1512,6 +1639,7 @@ function doPost(e) {
                     urgent: { label: 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', icon: 'alert-octagon' }
                 };
                 const st = badgeMap[doc.status] || badgeMap.ok;
+                const hasLink = doc.driveUrl && doc.driveUrl.trim().length > 0;
                 return `
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-3">
                         <div>
@@ -1524,8 +1652,22 @@ function doPost(e) {
                             <h4 class="font-bold text-navy-900 text-base">${doc.title}</h4>
                             <p class="text-xs text-slate-500 mt-1">${doc.notes}</p>
                         </div>
-                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-                            <span>${doc.daysLeft < 900 ? `Rimanenti: ${doc.daysLeft} giorni` : 'Nessun rinnovo richiesto'}</span>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-400 truncate">${doc.daysLeft < 900 ? `Rimanenti: ${doc.daysLeft} gg` : 'Nessun rinnovo'}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${hasLink ? `
+                                    <a href="${doc.driveUrl}" target="_blank" rel="noopener noreferrer" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 transition shadow-sm">
+                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Apri PDF Drive
+                                    </a>
+                                ` : `
+                                    <button onclick="openDocModal(${doc.id})" class="bg-slate-100 hover:bg-ocean-50 text-slate-600 hover:text-ocean-700 font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition">
+                                        <i data-lucide="link" class="w-3.5 h-3.5"></i> Allega Drive
+                                    </button>
+                                `}
+                                <button onclick="openDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica documento">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -1939,8 +2081,8 @@ function doPost(e) {
                 headers = ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'];
                 rows = appState.shopping.map(s => [s.id, `"${s.name}"`, `"${s.code}"`, `"${s.category || 'Motore'}"`, `"${s.supplier || ''}"`, s.qty, s.price, s.qty * s.price, s.status]);
             } else if (section === 'documents') {
-                headers = ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Note'];
-                rows = appState.documents.map(d => [`"${d.title}"`, d.expiry, d.status, `"${d.notes}"`]);
+                headers = ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Link_Drive', 'Note'];
+                rows = appState.documents.map(d => [`"${d.title}"`, d.expiry, d.status, `"${d.driveUrl || ''}"`, `"${d.notes}"`]);
             }
 
             const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
