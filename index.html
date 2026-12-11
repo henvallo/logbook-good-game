@@ -223,9 +223,11 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span id="last-sync-label" class="hidden sm:inline text-slate-400 text-[11px]">Ultimo sync: Mai</span>
-                    <button onclick="syncWithGoogleSheets()" id="btn-sync-now" class="bg-ocean-600 hover:bg-ocean-500 active:bg-ocean-700 text-white font-semibold px-3 py-1 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-                        <i data-lucide="refresh-cw" id="sync-icon" class="w-3.5 h-3.5"></i>
-                        <span>Sincronizza Google Sheets</span>
+                    <button onclick="syncWithGoogleSheets()" id="btn-sync-now" class="bg-ocean-600 hover:bg-ocean-500 active:bg-ocean-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-3 py-1 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                        <span id="sync-icon-wrap" class="inline-flex items-center justify-center">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span id="btn-sync-label">Sincronizza Google Sheets</span>
                     </button>
                 </div>
             </div>
@@ -741,7 +743,7 @@
                                     <span id="gs-connection-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Non configurato</span>
                                 </div>
                                 <p class="text-sm text-slate-600 mb-4 leading-relaxed">
-                                    La webapp funziona <strong>sempre anche offline</strong> salvando i dati nella memoria del tuo telefono/tablet. Inserendo l'URL della Web App di Google Apps Script, potrai sincronizzare bidirezionalmente tutte le schede (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Navigazione</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Manutenzioni</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Ricambi_Acquisti</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Scadenze</code>).
+                                    La webapp funziona <strong>sempre anche offline</strong> salvando i dati nella memoria del tuo telefono/tablet. Inserendo l'URL della Web App di Google Apps Script (deve terminare con <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs font-bold">/exec</code>), potrai sincronizzare tutte le schede (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Navigazione</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Manutenzioni</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Ricambi_Acquisti</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Scadenze</code>).
                                 </p>
 
                                 <form id="gs-config-form" class="space-y-4">
@@ -811,7 +813,7 @@
                                 <ol class="text-xs text-slate-300 space-y-2.5 list-decimal list-inside mb-5 leading-relaxed">
                                     <li>Apri il <strong>Foglio Google</strong> su Google Drive (<em>Logbook Nautico - Database &amp; Report</em>).</li>
                                     <li>Apri <strong>Estensioni → Apps Script</strong>, cancella il contenuto e incolla lo script qui sotto (crea automaticamente anche le 4 schede).</li>
-                                    <li>Clicca <strong>Esegui deployment → Nuovo deployment → Tipo: App web</strong> (Accesso: <em>Chiunque</em>) e incolla l'URL ottenuto qui a sinistra.</li>
+                                    <li>Clicca <strong>Esegui deployment → Nuovo deployment → Tipo: App web</strong> (Accesso: <em>Chiunque</em>) e incolla l'URL ottenuto (deve finire con <code>/exec</code>).</li>
                                 </ol>
 
                                 <div class="relative">
@@ -959,6 +961,7 @@ function doPost(e) {
         let appState = JSON.parse(localStorage.getItem('nauticalLogbookState')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
         appState.boatName = "S/Y GOOD GAME";
         appState.boatModel = "Solaris 64 RS";
+        let isSyncingNow = false;
 
         function saveState(markDirty = true) {
             if (markDirty) {
@@ -1018,7 +1021,7 @@ function doPost(e) {
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            }, 4000);
         }
 
         // ==================== QUICK ENGINE HOURS MODAL ====================
@@ -1719,6 +1722,23 @@ function doPost(e) {
         }
 
         // ==================== OFFLINE-FIRST & GOOGLE SHEETS SYNC ====================
+        function setSyncLoadingState(loading) {
+            isSyncingNow = loading;
+            const btn = document.getElementById('btn-sync-now');
+            const iconWrap = document.getElementById('sync-icon-wrap');
+            const label = document.getElementById('btn-sync-label');
+            if (!btn || !iconWrap || !label) return;
+
+            btn.disabled = loading;
+            if (loading) {
+                iconWrap.classList.add('animate-spin');
+                label.textContent = 'Invio in corso...';
+            } else {
+                iconWrap.classList.remove('animate-spin');
+                label.textContent = 'Sincronizza Google Sheets';
+            }
+        }
+
         function renderSyncStatus() {
             const isOnline = navigator.onLine;
             const netEl = document.getElementById('network-indicator');
@@ -1769,12 +1789,19 @@ function doPost(e) {
 
         document.getElementById('gs-config-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            appState.googleScriptUrl = document.getElementById('gs-webapp-url').value.trim();
+            const rawUrl = document.getElementById('gs-webapp-url').value.trim();
+            if (rawUrl && rawUrl.endsWith('/dev')) {
+                showToast('Attenzione: hai incollato l’URL /dev. Usa "Nuovo deployment" e copia l’URL che finisce con /exec.', 'warning');
+                return;
+            }
+            appState.googleScriptUrl = rawUrl;
             saveState(false);
             showToast('URL Web App Google Sheets salvato!');
         });
 
         async function syncWithGoogleSheets() {
+            if (isSyncingNow) return;
+
             if (!navigator.onLine) {
                 showToast('Nessuna connessione internet. I dati restano al sicuro in locale.', 'warning');
                 return;
@@ -1784,15 +1811,22 @@ function doPost(e) {
                 showToast('Inserisci prima l’URL della Web App di Google Apps Script.', 'info');
                 return;
             }
+            if (appState.googleScriptUrl.endsWith('/dev')) {
+                switchTab('sync');
+                showToast('URL non valido (/dev): pubblica l’App Web e usa l’URL che termina con /exec.', 'warning');
+                return;
+            }
 
-            const icon = document.getElementById('sync-icon');
-            icon.classList.add('animate-spin');
+            setSyncLoadingState(true);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
 
             try {
                 await fetch(appState.googleScriptUrl, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         trips: appState.trips,
                         tasks: appState.tasks,
@@ -1807,9 +1841,14 @@ function doPost(e) {
                 saveState(false);
                 showToast('Dati inviati con successo al tuo Foglio Google!');
             } catch (err) {
-                showToast('Errore durante la sincronizzazione. Verifica l’URL dello script.', 'warning');
+                if (err.name === 'AbortError') {
+                    showToast('Tempo scaduto (10s). Controlla che l’App Web su Google sia pubblicata con accesso "Chiunque".', 'warning');
+                } else {
+                    showToast('Errore di rete durante la sincronizzazione. Verifica l’URL dello script.', 'warning');
+                }
             } finally {
-                icon.classList.remove('animate-spin');
+                clearTimeout(timeoutId);
+                setSyncLoadingState(false);
             }
         }
 
@@ -1818,8 +1857,10 @@ function doPost(e) {
                 showToast('Verifica connessione e URL Google Apps Script.', 'warning');
                 return;
             }
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
             try {
-                const res = await fetch(appState.googleScriptUrl);
+                const res = await fetch(appState.googleScriptUrl, { signal: controller.signal });
                 const json = await res.json();
                 if (json.status === 'ok' && json.data) {
                     if (json.data.Navigazione && json.data.Navigazione.length > 0) {
@@ -1841,6 +1882,8 @@ function doPost(e) {
                 }
             } catch (e) {
                 showToast('Impossibile leggere dal Foglio Google. Verifica i permessi di deployment ("Chiunque").', 'warning');
+            } finally {
+                clearTimeout(timeoutId);
             }
         }
 
