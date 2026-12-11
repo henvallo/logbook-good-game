@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logbook Nautico - S/Y GOOD GAME</title>
+    <!-- PWA Meta Tags per installazione su smartphone/tablet -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f2942">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#061121',
+                            900: '#0f2942',
+                            800: '#163859',
+                            700: '#1d4a75',
+                        },
+                        ocean: {
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            100: '#e0f2fe',
+                            50: '#f0f9ff',
+                        },
+                        coral: {
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            50: '#fff1f2',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .tab-active {
+            background-color: rgba(2, 132, 199, 0.18);
+            color: #38bdf8;
+            border-left: 3px solid #38bdf8;
+        }
+        @media (max-width: 768px) {
+            .tab-active {
+                border-left: none;
+                border-top: 3px solid #0284c7;
+                background-color: transparent;
+                color: #0284c7;
+            }
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-report-area, #printable-report-area * {
+                visibility: visible;
+            }
+            #printable-report-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 15px;
+                box-shadow: none !important;
+                border: none !important;
+                background: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-ocean-500 selection:text-white pb-20 md:pb-0">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- Quick Engine Hours Modal -->
+    <div id="quick-hours-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-600 flex items-center justify-center">
+                        <i data-lucide="gauge" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-navy-900 text-lg">Aggiorna Ore Motore</h3>
+                        <p class="text-xs text-slate-500">Registrazione rapida contaore Volvo Penta D4-175</p>
+                    </div>
+                </div>
+                <button onclick="toggleQuickModal(false)" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="quick-hours-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nuova lettura contaore (h)</label>
+                    <input type="number" step="0.1" id="quick-hours-input" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-lg font-bold text-navy-900 focus:ring-2 focus:ring-ocean-500 focus:border-ocean-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nota breve / Rotta (opzionale)</label>
+                    <input type="text" id="quick-hours-note" placeholder="Es. Rientro in porto da rada" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="toggleQuickModal(false)" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva Ore</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="min-h-screen flex flex-col md:flex-row">
+        <!-- Desktop Sidebar -->
+        <aside class="hidden md:flex md:w-64 lg:w-72 bg-navy-900 text-slate-300 flex-col fixed inset-y-0 left-0 z-30 shadow-xl no-print">
+            <!-- Boat Identity Header -->
+            <div class="p-6 border-b border-navy-800 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-ocean-600 flex items-center justify-center text-white shadow-lg shrink-0">
+                    <i data-lucide="compass" class="w-6 h-6"></i>
+                </div>
+                <div class="overflow-hidden">
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-sky-400 block">Logbook Nautico</span>
+                    <h1 class="text-white font-bold text-lg truncate">S/Y GOOD GAME</h1>
+                    <p class="text-xs text-slate-400 truncate">Solaris 64 RS • Volvo D4-175</p>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 py-3 space-y-0.5 overflow-y-auto">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn tab-active w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('logbook')" id="nav-logbook" class="nav-btn w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <i data-lucide="navigation" class="w-5 h-5"></i>
+                    <span>Diario & Ore Motore</span>
+                </button>
+                <button onclick="switchTab('maintenance')" id="nav-maintenance" class="nav-btn w-full flex items-center justify-between px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="wrench" class="w-5 h-5"></i>
+                        <span>Manutenzioni</span>
+                    </div>
+                    <span id="badge-tasks" class="bg-amber-500/20 text-amber-300 text-xs font-bold px-2 py-0.5 rounded-full">4</span>
+                </button>
+                <button onclick="switchTab('shopping')" id="nav-shopping" class="nav-btn w-full flex items-center justify-between px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                        <span>Ricambi & Acquisti</span>
+                    </div>
+                    <span id="badge-shopping" class="bg-sky-500/20 text-sky-300 text-xs font-bold px-2 py-0.5 rounded-full">4</span>
+                </button>
+                <button onclick="switchTab('documents')" id="nav-documents" class="nav-btn w-full flex items-center justify-between px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        <span>Scadenze & Dotazioni</span>
+                    </div>
+                    <span id="badge-docs-dot" class="w-2 h-2 rounded-full bg-coral-500"></span>
+                </button>
+                <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    <span>Report & PDF</span>
+                </button>
+                <button onclick="switchTab('sync')" id="nav-sync" class="nav-btn w-full flex items-center justify-between px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="cloud-cog" class="w-5 h-5"></i>
+                        <span>Google Sheets & Sync</span>
+                    </div>
+                    <span id="badge-sync-pending" class="hidden bg-amber-500 text-navy-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+            </nav>
+
+            <!-- Footer Info -->
+            <div class="p-4 border-t border-navy-800 text-xs text-slate-400 flex items-center justify-between">
+                <span>Offline-First PWA</span>
+                <button onclick="resetDemoData()" class="text-sky-400 hover:underline flex items-center gap-1" title="Ripristina dati iniziali">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Demo
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 md:ml-64 lg:ml-72 min-h-screen flex flex-col">
+            <!-- Offline-First & Google Sheets Sync Status Banner -->
+            <div id="sync-status-bar" class="bg-navy-950 text-white px-4 sm:px-8 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-navy-800 no-print">
+                <div class="flex items-center gap-3">
+                    <span id="network-indicator" class="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Online
+                    </span>
+                    <span class="text-slate-500">|</span>
+                    <span id="sync-queue-status" class="text-slate-300">
+                        Tutte le modifiche salvate in locale
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="last-sync-label" class="hidden sm:inline text-slate-400 text-[11px]">Ultimo sync: Mai</span>
+                    <button onclick="syncWithGoogleSheets()" id="btn-sync-now" class="bg-ocean-600 hover:bg-ocean-500 active:bg-ocean-700 text-white font-semibold px-3 py-1 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="refresh-cw" id="sync-icon" class="w-3.5 h-3.5"></i>
+                        <span>Sincronizza Google Sheets</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Header -->
+            <header class="md:hidden bg-navy-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 shadow-md no-print">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-ocean-600 flex items-center justify-center">
+                        <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base leading-none">S/Y GOOD GAME</h1>
+                        <span class="text-[11px] text-sky-300">Solaris 64 RS</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="switchTab('sync')" class="p-2 rounded-xl bg-navy-800 text-sky-300 relative" title="Impostazioni Google Sheets">
+                        <i data-lucide="cloud-cog" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleQuickModal(true)" class="bg-ocean-600 active:bg-ocean-500 text-white text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1 shadow">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Ore
+                    </button>
+                </div>
+            </header>
+
+            <!-- Top Action Bar (Desktop) -->
+            <div class="hidden md:flex bg-white border-b border-slate-200 px-8 py-4 items-center justify-between sticky top-0 z-20 no-print">
+                <div>
+                    <h2 id="page-title" class="text-xl font-bold text-navy-900">Dashboard Riepilogativa</h2>
+                    <p id="page-subtitle" class="text-xs text-slate-500">Panoramica stato imbarcazione S/Y GOOD GAME (Solaris 64 RS)</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleQuickModal(true)" class="bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition">
+                        <i data-lucide="clock" class="w-4 h-4 text-sky-400"></i>
+                        <span>+ Registra Ore Motore</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Views Wrapper -->
+            <div class="p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+                <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+                <section id="view-dashboard" class="space-y-6">
+                    <!-- KPI Cards Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Engine Hours Card -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ore Motore Totali</span>
+                                    <div id="kpi-engine-hours" class="text-2xl sm:text-3xl font-bold text-navy-900 mt-1">1.245,5 h</div>
+                                </div>
+                                <div class="w-10 h-10 rounded-xl bg-ocean-50 text-ocean-600 flex items-center justify-center">
+                                    <i data-lucide="gauge" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span id="kpi-service-left" class="font-medium text-amber-600">Mancano 4,5 h al tagliando (1.250 h)</span>
+                                </div>
+                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                    <div id="kpi-service-bar" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 91%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Total Miles Card -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Miglia Registrate</span>
+                                    <div id="kpi-total-miles" class="text-2xl sm:text-3xl font-bold text-navy-900 mt-1">342,0 NM</div>
+                                </div>
+                                <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                                    <i data-lucide="navigation" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-4 flex items-center gap-1">
+                                <i data-lucide="anchor" class="w-3.5 h-3.5 text-ocean-500"></i>
+                                <span>Stagione nautica corrente</span>
+                            </p>
+                        </div>
+
+                        <!-- Open Maintenance Tasks -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between cursor-pointer hover:border-ocean-300 transition" onclick="switchTab('maintenance')">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lavori in Sospeso</span>
+                                    <div id="kpi-open-tasks" class="text-2xl sm:text-3xl font-bold text-navy-900 mt-1">4</div>
+                                </div>
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="wrench" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-ocean-600 font-medium mt-4 flex items-center gap-1">
+                                <span>Vai alla lista manutenzioni</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </p>
+                        </div>
+
+                        <!-- Shopping List Budget -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between cursor-pointer hover:border-ocean-300 transition" onclick="switchTab('shopping')">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Budget Ricambi</span>
+                                    <div id="kpi-shopping-budget" class="text-2xl sm:text-3xl font-bold text-navy-900 mt-1">€ 547,00</div>
+                                </div>
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-ocean-600 font-medium mt-4 flex items-center gap-1">
+                                <span>Apri lista materiali da acquistare</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Two Columns: Priority Tasks + Recent Trips & Alerts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Left 7 Cols: Priority Tasks & Recent Navigation -->
+                        <div class="lg:col-span-7 space-y-6">
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-bold text-navy-900 flex items-center gap-2">
+                                        <i data-lucide="list-todo" class="w-5 h-5 text-ocean-600"></i>
+                                        Attività Prioritarie da Eseguire
+                                    </h3>
+                                    <button onclick="switchTab('maintenance')" class="text-xs font-semibold text-ocean-600 hover:underline">Vedi tutti</button>
+                                </div>
+                                <div id="dash-priority-tasks" class="space-y-2.5"></div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-bold text-navy-900 flex items-center gap-2">
+                                        <i data-lucide="compass" class="w-5 h-5 text-ocean-600"></i>
+                                        Ultime Uscite & Ore Motore
+                                    </h3>
+                                    <button onclick="switchTab('logbook')" class="text-xs font-semibold text-ocean-600 hover:underline">Diario completo</button>
+                                </div>
+                                <div id="dash-recent-trips"></div>
+                            </div>
+                        </div>
+
+                        <!-- Right 5 Cols: Document Expirations & Quick Actions -->
+                        <div class="lg:col-span-5 space-y-6">
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-bold text-navy-900 flex items-center gap-2">
+                                        <i data-lucide="bell-ring" class="w-5 h-5 text-coral-500"></i>
+                                        Avvisi Scadenze & Dotazioni
+                                    </h3>
+                                    <button onclick="switchTab('documents')" class="text-xs font-semibold text-ocean-600 hover:underline">Tutte le scadenze</button>
+                                </div>
+                                <div id="dash-alerts" class="space-y-3"></div>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-navy-900 to-navy-800 rounded-2xl p-6 text-white shadow-md">
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-sky-400">Esportazione Rapida</span>
+                                <h3 class="font-bold text-lg mt-1">Genera Scheda Cantiere o Lista Acquisti</h3>
+                                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Prepara in un clic il PDF o il messaggio WhatsApp per il meccanico Volvo Penta o il fornitore nautico.</p>
+                                <div class="grid grid-cols-2 gap-3 mt-4">
+                                    <button onclick="openReportPreset('maintenance')" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                        <i data-lucide="wrench" class="w-4 h-4 text-amber-400"></i> Report Lavori
+                                    </button>
+                                    <button onclick="openReportPreset('shopping')" class="bg-ocean-600 hover:bg-ocean-500 text-white text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                        <i data-lucide="shopping-cart" class="w-4 h-4"></i> Lista Ricambi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. LOGBOOK & ENGINE HOURS VIEW ==================== -->
+                <section id="view-logbook" class="hidden space-y-6">
+                    <!-- Add Trip Form -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                        <h3 class="font-bold text-navy-900 text-lg mb-4 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-ocean-600"></i>
+                            Registra Nuova Uscita / Ore Motore
+                        </h3>
+                        <form id="trip-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+                                <input type="date" id="trip-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-4">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Rotta / Itinerario</label>
+                                <input type="text" id="trip-route" placeholder="Es. Ancona → Baia di Portonovo" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Miglia (NM)</label>
+                                <input type="number" step="0.1" min="0" id="trip-miles" placeholder="12.5" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Ore Motore Inizio</label>
+                                <input type="number" step="0.1" id="trip-hours-start" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono bg-slate-50 focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-semibold text-slate-600">Ore Fine</label>
+                                    <span id="trip-hours-diff" class="text-[11px] font-bold text-ocean-600">+1,0 h</span>
+                                </div>
+                                <input type="number" step="0.1" id="trip-hours-end" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Gasolio (Litri)</label>
+                                <input type="number" step="1" min="0" id="trip-fuel" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-7">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Note di bordo (Meteo, vento, anomalie riscontrate)</label>
+                                <input type="text" id="trip-notes" placeholder="Es. Vento da NE 12 nodi, randa e fiocco, temperatura motore regolare" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-3 flex items-end">
+                                <button type="submit" class="w-full bg-ocean-600 hover:bg-ocean-500 text-white font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center gap-1.5 h-[38px]">
+                                    <i data-lucide="save" class="w-4 h-4"></i> Salva Uscita
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Trips History Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                            <h3 class="font-bold text-navy-900">Storico Navigazione & Contaore</h3>
+                            <button onclick="exportCSV('trips')" class="text-xs bg-white hover:bg-slate-100 text-slate-700 font-semibold px-3 py-1.5 rounded-xl border border-slate-300 flex items-center gap-1.5">
+                                <i data-lucide="download" class="w-3.5 h-3.5 text-ocean-600"></i> Esporta CSV
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-4">Data</th>
+                                        <th class="py-3.5 px-4">Rotta & Note</th>
+                                        <th class="py-3.5 px-4 text-right">Miglia</th>
+                                        <th class="py-3.5 px-4 text-right">Ore Moto</th>
+                                        <th class="py-3.5 px-4 text-right">Contaore</th>
+                                        <th class="py-3.5 px-4 text-right">Gasolio</th>
+                                        <th class="py-3.5 px-4 text-right">Azioni</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trips-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3. MAINTENANCE VIEW ==================== -->
+                <section id="view-maintenance" class="hidden space-y-6">
+                    <!-- Add Maintenance Task Form -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                        <h3 class="font-bold text-navy-900 text-lg mb-4 flex items-center gap-2">
+                            <i data-lucide="wrench" class="w-5 h-5 text-ocean-600"></i>
+                            Nuova Attività di Manutenzione
+                        </h3>
+                        <form id="task-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                            <div class="lg:col-span-6">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Descrizione Intervento / Lavoro</label>
+                                <input type="text" id="task-title" placeholder="Es. Controllo tensione sartie e arridatoi" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                                <select id="task-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="Motore">⚙️ Motore</option>
+                                    <option value="Impianto Elettrico">⚡ Impianto Elettrico</option>
+                                    <option value="Vela/Attrezzatura">⛵ Vela & Attrezzatura</option>
+                                    <option value="Carena/Scafo">🚤 Carena & Scafo</option>
+                                    <option value="Sicurezza">🦺 Sicurezza</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Priorità</label>
+                                <select id="task-priority" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="Alta">🔴 Alta</option>
+                                    <option value="Media" selected>🟡 Media</option>
+                                    <option value="Bassa">🟢 Bassa</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-2 flex items-end">
+                                <button type="submit" class="w-full bg-ocean-600 hover:bg-ocean-500 text-white font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center gap-1.5 h-[38px]">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Filter Tabs & Category Filter -->
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+                                <button onclick="filterTasks('all')" id="filter-all" class="task-filter-btn bg-white text-navy-900 shadow-sm px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Tutti</button>
+                                <button onclick="filterTasks('todo')" id="filter-todo" class="task-filter-btn text-slate-600 hover:text-navy-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Da Fare</button>
+                                <button onclick="filterTasks('in_progress')" id="filter-in_progress" class="task-filter-btn text-slate-600 hover:text-navy-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">In Corso</button>
+                                <button onclick="filterTasks('done')" id="filter-done" class="task-filter-btn text-slate-600 hover:text-navy-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Fatti</button>
+                            </div>
+                            <select id="task-category-filter" onchange="renderTasks()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white text-slate-700 outline-none focus:ring-2 focus:ring-ocean-500">
+                                <option value="ALL">Tutte le categorie</option>
+                                <option value="Motore">⚙️ Motore</option>
+                                <option value="Impianto Elettrico">⚡ Impianto Elettrico</option>
+                                <option value="Vela/Attrezzatura">⛵ Vela & Attrezzatura</option>
+                                <option value="Carena/Scafo">🚤 Carena & Scafo</option>
+                                <option value="Sicurezza">🦺 Sicurezza</option>
+                            </select>
+                        </div>
+                        <button onclick="openReportPreset('maintenance')" class="text-xs bg-ocean-50 hover:bg-ocean-100 text-ocean-700 font-semibold px-3.5 py-2 rounded-xl border border-ocean-200 flex items-center gap-1.5 transition">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> Crea Report Manutenzioni
+                        </button>
+                    </div>
+
+                    <!-- Tasks List Grid -->
+                    <div id="tasks-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </section>
+
+                <!-- ==================== 4. SPARE PARTS & SHOPPING VIEW ==================== -->
+                <section id="view-shopping" class="hidden space-y-6">
+                    <!-- Add Item Form -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                        <h3 class="font-bold text-navy-900 text-lg mb-4 flex items-center gap-2">
+                            <i data-lucide="shopping-cart" class="w-5 h-5 text-ocean-600"></i>
+                            Aggiungi Ricambio o Materiale da Acquistare
+                        </h3>
+                        <form id="shopping-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                            <div class="lg:col-span-3">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Articolo / Ricambio</label>
+                                <input type="text" id="shop-name" placeholder="Es. Filtro olio Volvo Penta" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Codice / Modello</label>
+                                <input type="text" id="shop-code" placeholder="Cod. 22030848" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                                <select id="shop-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="Motore">⚙️ Motore</option>
+                                    <option value="Impianto Elettrico">⚡ Elettrico</option>
+                                    <option value="Vela/Attrezzatura">⛵ Vela/Coperta</option>
+                                    <option value="Carena/Scafo">🚤 Carena</option>
+                                    <option value="Sicurezza">🦺 Sicurezza</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Fornitore</label>
+                                <input type="text" id="shop-supplier" placeholder="Osculati / Volvo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-1">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Q.tà</label>
+                                <input type="number" id="shop-qty" value="1" min="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Costo Unit. (€)</label>
+                                <input type="number" step="0.5" min="0" id="shop-price" placeholder="25.00" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-9">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Collega a un lavoro di manutenzione (opzionale)</label>
+                                <select id="shop-linked-task" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="">-- Nessun lavoro collegato --</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-3 flex items-end">
+                                <button type="submit" class="w-full bg-ocean-600 hover:bg-ocean-500 text-white font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center gap-1.5 h-[38px]">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi Articolo
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Shopping List Table & Budget -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                            <div>
+                                <h3 class="font-bold text-navy-900">Lista della Spesa & Ricambi a Bordo</h3>
+                                <p class="text-xs text-slate-500">Clicca "Installato" per archiviare il ricambio e registrarlo automaticamente nello storico manutenzioni</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="openReportPreset('shopping')" class="text-xs bg-white hover:bg-slate-100 text-navy-900 font-semibold px-3.5 py-2.5 rounded-xl border border-slate-300 flex items-center gap-1.5 transition shadow-sm">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-ocean-600"></i> Report Acquisti
+                                </button>
+                                <div class="bg-navy-900 text-white px-4 py-2 rounded-xl flex items-center gap-3 shadow-sm">
+                                    <span class="text-xs text-slate-300">Da acquistare:</span>
+                                    <span id="shopping-total-budget" class="text-base font-bold text-sky-400">€ 547,00</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-4">Articolo, Codice & Fornitore</th>
+                                        <th class="py-3.5 px-4">Categoria / Lavoro</th>
+                                        <th class="py-3.5 px-4 text-center">Q.tà</th>
+                                        <th class="py-3.5 px-4 text-right">Totale</th>
+                                        <th class="py-3.5 px-4 text-center">Stato</th>
+                                        <th class="py-3.5 px-4 text-right">Azioni</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="shopping-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 5. DOCUMENTS & EXPIRATIONS VIEW ==================== -->
+                <section id="view-documents" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                                <i data-lucide="shield-check" class="w-5 h-5 text-ocean-600"></i>
+                                Documenti di Bordo, Revisioni & Dotazioni di Sicurezza
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Monitoraggio scadenze legali, assicurative e dotazioni di sicurezza S/Y GOOD GAME</p>
+                        </div>
+                        <button onclick="exportCSV('documents')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 self-start sm:self-auto">
+                            <i data-lucide="download" class="w-4 h-4 text-ocean-600"></i> Esporta CSV Scadenze
+                        </button>
+                    </div>
+
+                    <div id="documents-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </section>
+
+                <!-- ==================== 6. REPORTS & PDF EXPORT VIEW ==================== -->
+                <section id="view-reports" class="hidden space-y-6">
+                    <!-- Report Controls Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 no-print">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                            <div>
+                                <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                                    <i data-lucide="file-text" class="w-5 h-5 text-ocean-600"></i>
+                                    Generatore Report Tecnici & Preventivi
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Configura i filtri, verifica l'anteprima qui sotto ed esporta in PDF o condividi su WhatsApp/Email</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="copyReportForWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition">
+                                    <i data-lucide="share-2" class="w-4 h-4"></i> Copia per WhatsApp / Email
+                                </button>
+                                <button onclick="window.print()" class="bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition">
+                                    <i data-lucide="printer" class="w-4 h-4 text-sky-400"></i> Stampa / Salva PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Filters Row -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipologia Report</label>
+                                <select id="report-type" onchange="updateReportFilterOptions(); renderReportPreview();" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold bg-white text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="maintenance">🔧 Report Manutenzioni & Lavori</option>
+                                    <option value="shopping">🛒 Report Materiali & Lista Acquisti</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Filtro Stato</label>
+                                <select id="report-status" onchange="renderReportPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Filtro Categoria</label>
+                                <select id="report-category" onchange="renderReportPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="ALL">Tutte le categorie</option>
+                                    <option value="Motore">⚙️ Motore & Trasmissione</option>
+                                    <option value="Impianto Elettrico">⚡ Impianto Elettrico</option>
+                                    <option value="Vela/Attrezzatura">⛵ Vela & Attrezzatura</option>
+                                    <option value="Carena/Scafo">🚤 Carena & Scafo</option>
+                                    <option value="Sicurezza">🦺 Sicurezza & Impianti</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Printable Document Preview -->
+                    <div id="printable-report-area" class="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-10 max-w-4xl mx-auto">
+                        <!-- Document Header -->
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b-2 border-navy-900">
+                            <div>
+                                <div class="flex items-center gap-2 text-navy-900">
+                                    <i data-lucide="compass" class="w-6 h-6 text-ocean-600"></i>
+                                    <span class="text-xs font-bold uppercase tracking-widest text-ocean-600">Scheda Tecnica di Bordo</span>
+                                </div>
+                                <h2 id="rep-doc-title" class="text-2xl font-bold text-navy-900 mt-1">REPORT MANUTENZIONI IMBARCAZIONE</h2>
+                                <p id="rep-doc-subtitle" class="text-xs text-slate-500 mt-1">Filtro applicato: Tutti gli interventi • Tutte le categorie</p>
+                            </div>
+                            <div class="sm:text-right bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1">
+                                <div class="font-bold text-navy-900 text-sm">S/Y GOOD GAME — Solaris 64 RS</div>
+                                <div class="text-slate-600">Motore: <strong>Volvo Penta D4-175</strong></div>
+                                <div class="text-slate-600">Contaore attuale: <strong id="rep-engine-hours">1.245,5 h</strong></div>
+                                <div class="text-slate-500">Data emissione: <span id="rep-date">11/12/2026</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Report Table Container -->
+                        <div id="rep-table-container" class="my-6 overflow-x-auto"></div>
+
+                        <!-- Report Footer / Summary -->
+                        <div id="rep-footer-summary" class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== 7. GOOGLE SHEETS SYNC & OFFLINE SETTINGS VIEW ==================== -->
+                <section id="view-sync" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Left Column: Web App URL Configuration & CSV/JSON Tools -->
+                        <div class="lg:col-span-7 space-y-6">
+                            <!-- Connection Card -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                                        <i data-lucide="sheet" class="w-5 h-5 text-emerald-600"></i>
+                                        Collegamento a Google Fogli (Sheets)
+                                    </h3>
+                                    <span id="gs-connection-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Non configurato</span>
+                                </div>
+                                <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                                    La webapp funziona <strong>sempre anche offline</strong> salvando i dati nella memoria del tuo telefono/tablet. Inserendo l'URL della Web App di Google Apps Script, potrai sincronizzare bidirezionalmente tutte le schede (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Navigazione</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Manutenzioni</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Ricambi_Acquisti</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Scadenze</code>).
+                                </p>
+
+                                <form id="gs-config-form" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">URL Web App Google Apps Script</label>
+                                        <input type="url" id="gs-webapp-url" placeholder="https://script.google.com/macros/s/AKfycbx.../exec" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-3">
+                                        <button type="submit" class="bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                                            <i data-lucide="save" class="w-4 h-4 text-sky-400"></i> Salva Collegamento
+                                        </button>
+                                        <button type="button" onclick="syncWithGoogleSheets()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                                            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sincronizza Ora
+                                        </button>
+                                        <button type="button" onclick="pullFromGoogleSheets()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                                            <i data-lucide="download-cloud" class="w-4 h-4 text-ocean-600"></i> Scarica dal Foglio
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- CSV Export & JSON Backup Card -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                                <h3 class="font-bold text-navy-900 text-base mb-2 flex items-center gap-2">
+                                    <i data-lucide="hard-drive-download" class="w-5 h-5 text-ocean-600"></i>
+                                    Esportazione Rapida CSV per Google Sheets & Backup
+                                </h3>
+                                <p class="text-xs text-slate-500 mb-4">Puoi esportare ogni singola tabella in formato CSV pronto da importare in Google Fogli oppure scaricare un backup completo offline.</p>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                                    <button onclick="exportCSV('trips')" class="p-2.5 rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 text-xs font-semibold text-navy-900 flex flex-col items-center gap-1 transition">
+                                        <i data-lucide="compass" class="w-4 h-4 text-ocean-600"></i>
+                                        <span>CSV Navigazione</span>
+                                    </button>
+                                    <button onclick="exportCSV('tasks')" class="p-2.5 rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 text-xs font-semibold text-navy-900 flex flex-col items-center gap-1 transition">
+                                        <i data-lucide="wrench" class="w-4 h-4 text-amber-600"></i>
+                                        <span>CSV Manutenzioni</span>
+                                    </button>
+                                    <button onclick="exportCSV('shopping')" class="p-2.5 rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 text-xs font-semibold text-navy-900 flex flex-col items-center gap-1 transition">
+                                        <i data-lucide="shopping-cart" class="w-4 h-4 text-emerald-600"></i>
+                                        <span>CSV Ricambi</span>
+                                    </button>
+                                    <button onclick="exportCSV('documents')" class="p-2.5 rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 text-xs font-semibold text-navy-900 flex flex-col items-center gap-1 transition">
+                                        <i data-lucide="shield-check" class="w-4 h-4 text-coral-600"></i>
+                                        <span>CSV Scadenze</span>
+                                    </button>
+                                </div>
+                                <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-3">
+                                    <button onclick="downloadBackupJSON()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Scarica Backup Completo (.json)
+                                    </button>
+                                    <label class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+                                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Ripristina da Backup (.json)
+                                        <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Step-by-Step Setup & Google Apps Script Code -->
+                        <div class="lg:col-span-5 bg-navy-900 text-slate-200 rounded-2xl p-6 shadow-lg flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Guida Rapida 3 Passi</span>
+                                    <span class="text-[11px] bg-navy-800 text-slate-300 px-2.5 py-0.5 rounded-full">Gratuito • Google Drive</span>
+                                </div>
+                                <h3 class="font-bold text-white text-lg mb-3">Come collegare il tuo Foglio Google</h3>
+                                <ol class="text-xs text-slate-300 space-y-2.5 list-decimal list-inside mb-5 leading-relaxed">
+                                    <li>Apri il <strong>Foglio Google</strong> su Google Drive (<em>Logbook Nautico - Database &amp; Report</em>).</li>
+                                    <li>Apri <strong>Estensioni → Apps Script</strong>, cancella il contenuto e incolla lo script qui sotto (crea automaticamente anche le 4 schede).</li>
+                                    <li>Clicca <strong>Esegui deployment → Nuovo deployment → Tipo: App web</strong> (Accesso: <em>Chiunque</em>) e incolla l'URL ottenuto qui a sinistra.</li>
+                                </ol>
+
+                                <div class="relative">
+                                    <div class="flex items-center justify-between bg-navy-950 px-3.5 py-2 rounded-t-xl border border-navy-800">
+                                        <span class="text-xs font-mono text-sky-400">Code.gs (Google Apps Script)</span>
+                                        <button onclick="copyAppsScriptCode()" class="bg-ocean-600 hover:bg-ocean-500 text-white text-xs font-semibold px-3 py-1 rounded-lg flex items-center gap-1.5 transition">
+                                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copia Codice
+                                        </button>
+                                    </div>
+                                    <pre id="apps-script-snippet" class="bg-navy-950/90 text-slate-300 p-3.5 rounded-b-xl border-x border-b border-navy-800 text-[11px] font-mono overflow-x-auto max-h-64 leading-relaxed select-all">function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheets = ['Navigazione', 'Manutenzioni', 'Ricambi_Acquisti', 'Scadenze'];
+  const result = {};
+  sheets.forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (sh && sh.getLastRow() > 1) {
+      const data = sh.getDataRange().getValues();
+      const headers = data[0];
+      result[name] = data.slice(1).map(row => {
+        let obj = {};
+        headers.forEach((h, i) => obj[h] = row[i]);
+        return obj;
+      });
+    } else {
+      result[name] = [];
+    }
+  });
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: result }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const payload = JSON.parse(e.postData.contents);
+  
+  const writeSheet = (name, headers, rows) => {
+    let sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    sh.clear();
+    sh.appendRow(headers);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#0f2942').setFontColor('#ffffff');
+    if (rows && rows.length > 0) {
+      sh.getRange(2, 1, rows.length, headers.length).setValues(rows);
+    }
+  };
+
+  writeSheet('Navigazione', ['Data', 'Rotta', 'Miglia_NM', 'Ore_Moto', 'Contaore_Finale', 'Gasolio_L', 'Note'],
+    (payload.trips || []).map(t => [t.date, t.route, t.miles, t.hoursUsed, t.endHours, t.fuel, t.notes]));
+
+  writeSheet('Manutenzioni', ['ID', 'Categoria', 'Descrizione', 'Priorita', 'Stato', 'Data_Inserimento', 'Data_Completamento', 'Ore_Motore'],
+    (payload.tasks || []).map(t => [t.id, t.category, t.title, t.priority, t.status, t.createdDate, t.completedDate || '', t.completedHours || '']));
+
+  writeSheet('Ricambi_Acquisti', ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'],
+    (payload.shopping || []).map(s => [s.id, s.name, s.code, s.category || 'Motore', s.supplier || '', s.qty, s.price, s.qty * s.price, s.status]));
+
+  writeSheet('Scadenze', ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Note'],
+    (payload.documents || []).map(d => [d.title, d.expiry, d.status, d.notes]));
+
+  return ContentService.createTextOutput(JSON.stringify({ status: 'synced', timestamp: new Date().toISOString() }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Bottom Navigation Bar (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around items-center z-30 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] no-print">
+        <button onclick="switchTab('dashboard')" id="mob-dashboard" class="mob-btn tab-active flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span>Home</span>
+        </button>
+        <button onclick="switchTab('logbook')" id="mob-logbook" class="mob-btn flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500">
+            <i data-lucide="navigation" class="w-5 h-5"></i>
+            <span>Diario</span>
+        </button>
+        <button onclick="switchTab('maintenance')" id="mob-maintenance" class="mob-btn flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500 relative">
+            <i data-lucide="wrench" class="w-5 h-5"></i>
+            <span>Lavori</span>
+            <span id="mob-badge-tasks" class="absolute top-1.5 right-3 bg-amber-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">4</span>
+        </button>
+        <button onclick="switchTab('shopping')" id="mob-shopping" class="mob-btn flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500 relative">
+            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            <span>Acquisti</span>
+            <span id="mob-badge-shop" class="absolute top-1.5 right-3 bg-ocean-600 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">4</span>
+        </button>
+        <button onclick="switchTab('reports')" id="mob-reports" class="mob-btn flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+            <span>Report</span>
+        </button>
+        <button onclick="switchTab('documents')" id="mob-documents" class="mob-btn flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+            <span>Scadenze</span>
+        </button>
+    </nav>
+
+    <script>
+        // ==================== INITIAL STATE & MOCK DATA ====================
+        const DEFAULT_STATE = {
+            boatName: "S/Y GOOD GAME",
+            boatModel: "Solaris 64 RS",
+            engineHours: 1245.5,
+            nextServiceHours: 1250.0,
+            currentFilter: 'all',
+            googleScriptUrl: '',
+            pendingSyncCount: 0,
+            lastSyncTime: null,
+            trips: [
+                { id: 1, date: '2026-11-28', route: 'Ancona → Baia di Portonovo → Ancona', miles: 14.5, hoursUsed: 1.8, endHours: 1245.5, fuel: 4, notes: 'Maestro 10 kt, test motore dopo sostituzione prefiltro.' },
+                { id: 2, date: '2026-10-18', route: 'Ancona → Numana → Sirolo', miles: 22.0, hoursUsed: 2.5, endHours: 1243.7, fuel: 6, notes: 'Vela con randa e genoa al traverso, rientro a motore.' },
+                { id: 3, date: '2026-09-12', route: 'Ancona → Lussinpiccolo (HR)', miles: 86.0, hoursUsed: 7.2, endHours: 1241.2, fuel: 18, notes: 'Traversata Adriatico, mare calmo, 4h a vela.' },
+                { id: 4, date: '2026-08-22', route: 'Isole Kornati → Zara', miles: 34.5, hoursUsed: 3.0, endHours: 1234.0, fuel: 7, notes: 'Bora leggera in poppa, ormeggio Marina Tankerkomerc.' },
+                { id: 5, date: '2026-07-15', route: 'Ancona → Pesaro → Ancona', miles: 68.0, hoursUsed: 5.5, endHours: 1231.0, fuel: 13, notes: 'Weekend lungo, rada a Baia Vallugola.' },
+                { id: 6, date: '2026-06-05', route: 'Uscita prova post-carenaggio', miles: 117.0, hoursUsed: 8.0, endHours: 1225.5, fuel: 19, notes: 'Crociera primaverile Conero.' }
+            ],
+            tasks: [
+                { id: 101, title: 'Tagliando 1.250h: Cambio olio motore, filtro olio e filtro gasolio', category: 'Motore', priority: 'Alta', status: 'todo', createdDate: '2026-11-20', completedDate: null, completedHours: null },
+                { id: 102, title: 'Controllo e sostituzione girante pompa acqua di mare', category: 'Motore', priority: 'Alta', status: 'todo', createdDate: '2026-11-22', completedDate: null, completedHours: null },
+                { id: 103, title: 'Sostituzione drizza randa in Dyneema (usura su puleggia testa d’albero)', category: 'Vela/Attrezzatura', priority: 'Media', status: 'in_progress', createdDate: '2026-11-10', completedDate: null, completedHours: null },
+                { id: 104, title: 'Installazione presa USB-C stagno in pozzetto', category: 'Impianto Elettrico', priority: 'Bassa', status: 'todo', createdDate: '2026-11-01', completedDate: null, completedHours: null },
+                { id: 105, title: 'Sostituzione zinco asse elica e controllo baderna', category: 'Carena/Scafo', priority: 'Alta', status: 'done', createdDate: '2026-05-10', completedDate: '2026-05-15', completedHours: 1217.5 },
+                { id: 106, title: 'Verifica tenuta presa a mare scarico WC', category: 'Sicurezza', priority: 'Alta', status: 'done', createdDate: '2026-04-20', completedDate: '2026-04-22', completedHours: 1215.0 }
+            ],
+            shopping: [
+                { id: 201, name: 'Kit Girante Pompa Acqua Volvo D4-175', code: 'VP-21951354', category: 'Motore', supplier: 'Volvo Penta Service', qty: 1, price: 68.00, status: 'to_buy', linkedTaskId: 102 },
+                { id: 202, name: 'Olio Motore VDS-4.5 15W-40 (Tanica 20L)', code: 'VP-22479652', category: 'Motore', supplier: 'Volvo Penta Service', qty: 1, price: 185.00, status: 'to_buy', linkedTaskId: 101 },
+                { id: 203, name: 'Filtro Olio + Prefiltro Racor 10 micron', code: 'VP-22030848', category: 'Motore', supplier: 'Osculati / Nautica', qty: 1, price: 54.00, status: 'to_buy', linkedTaskId: 101 },
+                { id: 204, name: 'Drizza Randa Dyneema SK78 Ø 12mm (55 metri)', code: 'GM-SK78-12', category: 'Vela/Attrezzatura', supplier: 'Veleria Adriatica', qty: 1, price: 240.00, status: 'to_buy', linkedTaskId: 103 },
+                { id: 205, name: 'Anodo Zinco ogiva elica Flexofold', code: 'FF-ANODE-64', category: 'Carena/Scafo', supplier: 'Osculati', qty: 2, price: 32.00, status: 'bought', linkedTaskId: 105 }
+            ],
+            documents: [
+                { id: 301, title: 'Certificato di Sicurezza (RINA)', expiry: '2027-04-15', status: 'ok', daysLeft: 125, notes: 'Visita periodica quinquennale regolare.' },
+                { id: 302, title: 'Polizza Corpi & RC Imbarcazione', expiry: '2027-01-20', status: 'warning', daysLeft: 40, notes: 'Rinnovo annuale Pantaenius in scadenza.' },
+                { id: 303, title: 'Revisione Zattera Autogonfiabile (8p)', expiry: '2026-12-28', status: 'urgent', daysLeft: 17, notes: 'Consegnare al centro revisioni entro fine mese!' },
+                { id: 304, title: 'Fuochi e Razzi di Segnalazione', expiry: '2028-06-30', status: 'ok', daysLeft: 567, notes: 'Kit senza limiti dalla costa.' },
+                { id: 305, title: 'Carena & Antivegetativa Autolevigante', expiry: '2027-05-01', status: 'ok', daysLeft: 141, notes: 'Applicato International Micron 350 Blu Navy.' },
+                { id: 306, title: 'Licenza Esercizio RTF / VHF', expiry: 'Illimitata', status: 'ok', daysLeft: 999, notes: 'Nominativo internazionale a bordo.' }
+            ]
+        };
+
+        let appState = JSON.parse(localStorage.getItem('nauticalLogbookState')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+        appState.boatName = "S/Y GOOD GAME";
+        appState.boatModel = "Solaris 64 RS";
+
+        function saveState(markDirty = true) {
+            if (markDirty) {
+                appState.pendingSyncCount = (appState.pendingSyncCount || 0) + 1;
+            }
+            localStorage.setItem('nauticalLogbookState', JSON.stringify(appState));
+            renderAll();
+        }
+
+        function resetDemoData() {
+            const savedUrl = appState.googleScriptUrl;
+            appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            appState.googleScriptUrl = savedUrl;
+            saveState(false);
+            showToast('Dati dimostrativi S/Y GOOD GAME ripristinati!', 'info');
+        }
+
+        // ==================== UTILITY & FORMATTING FUNCTIONS ====================
+        function getTodayISO() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateIT(isoStr) {
+            if (!isoStr) return '-';
+            if (isoStr === 'Illimitata') return 'Illimitata';
+            const parts = String(isoStr).split('-');
+            if (parts.length !== 3) return isoStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function formatNumberIT(num) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        }
+
+        function formatCurrencyIT(num) {
+            const val = Number(num) || 0;
+            return '€ ' + val.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-navy-900 border-emerald-500 text-white',
+                warning: 'bg-amber-950 border-amber-500 text-amber-100',
+                info: 'bg-navy-900 border-sky-400 text-white'
+            };
+            toast.className = `pointer-events-auto border-l-4 ${colors[type] || colors.success} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 transform translate-y-0 opacity-100 max-w-sm`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==================== QUICK ENGINE HOURS MODAL ====================
+        function toggleQuickModal(show) {
+            const modal = document.getElementById('quick-hours-modal');
+            if (!modal) return;
+            if (show) {
+                const input = document.getElementById('quick-hours-input');
+                if (input) input.value = (appState.engineHours + 0.5).toFixed(1);
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        document.getElementById('quick-hours-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newVal = parseFloat(document.getElementById('quick-hours-input').value);
+            if (isNaN(newVal) || newVal < appState.engineHours) {
+                showToast('Inserisci un valore maggiore o uguale alle ore attuali.', 'warning');
+                return;
+            }
+            const diff = +(newVal - appState.engineHours).toFixed(1);
+            const note = document.getElementById('quick-hours-note').value || 'Aggiornamento rapido contaore';
+            appState.trips.unshift({
+                id: Date.now(),
+                date: getTodayISO(),
+                route: note,
+                miles: 0,
+                hoursUsed: diff,
+                endHours: newVal,
+                fuel: 0,
+                notes: 'Registrazione rapida da pulsante veloce.'
+            });
+            appState.engineHours = newVal;
+            this.reset();
+            toggleQuickModal(false);
+            saveState();
+            showToast(`Ore motore aggiornate a ${formatNumberIT(newVal)} h!`);
+        });
+
+        // ==================== NAVIGATION ====================
+        const PAGE_META = {
+            dashboard: { title: 'Dashboard Riepilogativa', subtitle: 'Panoramica stato imbarcazione S/Y GOOD GAME (Solaris 64 RS)' },
+            logbook: { title: 'Diario di Navigazione & Ore Motore', subtitle: 'Registrazione uscite, miglia percorse, consumi e contaore' },
+            maintenance: { title: 'Manutenzioni & Attività', subtitle: 'Pianificazione interventi, lavori da eseguire e storico tecnico' },
+            shopping: { title: 'Ricambi & Lista Acquisti', subtitle: 'Gestione materiali di consumo, ricambi motore e budget spesa' },
+            documents: { title: 'Scadenze, Documenti & Sicurezza', subtitle: 'Monitoraggio certificati, revisioni e dotazioni obbligatorie' },
+            reports: { title: 'Report Tecnici & Esportazione PDF', subtitle: 'Generazione schede manutenzione e preventivi lista materiali' },
+            sync: { title: 'Sincronizzazione Google Sheets & Offline', subtitle: 'Configurazione Web App Google Apps Script, backup CSV e stato offline' }
+        };
+
+        function switchTab(tabId) {
+            ['dashboard', 'logbook', 'maintenance', 'shopping', 'documents', 'reports', 'sync'].forEach(id => {
+                const el = document.getElementById(`view-${id}`);
+                if (el) el.classList.add('hidden');
+            });
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('tab-active'));
+            const deskBtn = document.getElementById(`nav-${tabId}`);
+            if (deskBtn) deskBtn.classList.add('tab-active');
+
+            document.querySelectorAll('.mob-btn').forEach(btn => btn.classList.remove('tab-active'));
+            const mobBtn = document.getElementById(`mob-${tabId}`);
+            if (mobBtn) mobBtn.classList.add('tab-active');
+
+            document.getElementById('page-title').textContent = PAGE_META[tabId].title;
+            document.getElementById('page-subtitle').textContent = PAGE_META[tabId].subtitle;
+
+            if (tabId === 'logbook') {
+                document.getElementById('trip-date').value = getTodayISO();
+                document.getElementById('trip-hours-start').value = appState.engineHours.toFixed(1);
+                document.getElementById('trip-hours-end').value = (appState.engineHours + 1.0).toFixed(1);
+                updateTripHoursDiff();
+            } else if (tabId === 'reports') {
+                updateReportFilterOptions();
+                renderReportPreview();
+            } else if (tabId === 'sync') {
+                document.getElementById('gs-webapp-url').value = appState.googleScriptUrl || '';
+            }
+        }
+
+        // ==================== LOGBOOK & TRIPS LOGIC ====================
+        function updateTripHoursDiff() {
+            const start = parseFloat(document.getElementById('trip-hours-start').value) || 0;
+            const end = parseFloat(document.getElementById('trip-hours-end').value) || 0;
+            const diff = Math.max(0, end - start);
+            document.getElementById('trip-hours-diff').textContent = `+${formatNumberIT(diff)} h`;
+        }
+
+        document.getElementById('trip-hours-start').addEventListener('input', updateTripHoursDiff);
+        document.getElementById('trip-hours-end').addEventListener('input', updateTripHoursDiff);
+
+        document.getElementById('trip-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const date = document.getElementById('trip-date').value || getTodayISO();
+            const route = document.getElementById('trip-route').value;
+            const miles = parseFloat(document.getElementById('trip-miles').value) || 0;
+            const startHours = parseFloat(document.getElementById('trip-hours-start').value) || appState.engineHours;
+            const endHours = parseFloat(document.getElementById('trip-hours-end').value) || startHours;
+            const fuel = parseFloat(document.getElementById('trip-fuel').value) || 0;
+            const notes = document.getElementById('trip-notes').value || '';
+
+            if (endHours < startHours) {
+                showToast('Le ore finali non possono essere inferiori a quelle iniziali.', 'warning');
+                return;
+            }
+
+            const hoursUsed = +(endHours - startHours).toFixed(1);
+            appState.trips.unshift({
+                id: Date.now(),
+                date,
+                route,
+                miles,
+                hoursUsed,
+                endHours,
+                fuel,
+                notes
+            });
+
+            if (endHours > appState.engineHours) {
+                appState.engineHours = endHours;
+            }
+
+            this.reset();
+            document.getElementById('trip-date').value = getTodayISO();
+            document.getElementById('trip-hours-start').value = appState.engineHours.toFixed(1);
+            document.getElementById('trip-hours-end').value = (appState.engineHours + 1.0).toFixed(1);
+            updateTripHoursDiff();
+            saveState();
+            showToast('Uscita registrata nel diario di bordo!');
+        });
+
+        function deleteTrip(id) {
+            appState.trips = appState.trips.filter(t => t.id !== id);
+            saveState();
+            showToast('Voce eliminata dal diario.', 'info');
+        }
+
+        // ==================== MAINTENANCE TASKS LOGIC ====================
+        document.getElementById('task-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const title = document.getElementById('task-title').value;
+            const category = document.getElementById('task-category').value;
+            const priority = document.getElementById('task-priority').value;
+
+            appState.tasks.unshift({
+                id: Date.now(),
+                title,
+                category,
+                priority,
+                status: 'todo',
+                createdDate: getTodayISO(),
+                completedDate: null,
+                completedHours: null
+            });
+
+            this.reset();
+            saveState();
+            showToast('Attività di manutenzione aggiunta.');
+        });
+
+        function filterTasks(filter) {
+            appState.currentFilter = filter;
+            document.querySelectorAll('.task-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-600');
+            }
+            renderTasks();
+        }
+
+        function updateTaskStatus(taskId, newStatus) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.status = newStatus;
+            if (newStatus === 'done') {
+                task.completedDate = getTodayISO();
+                task.completedHours = appState.engineHours;
+                showToast(`Lavoro completato e registrato a ${formatNumberIT(appState.engineHours)} h!`);
+            } else {
+                task.completedDate = null;
+                task.completedHours = null;
+                showToast('Stato attività aggiornato.', 'info');
+            }
+            saveState();
+        }
+
+        function deleteTask(taskId) {
+            appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+            saveState();
+            showToast('Attività rimossa.', 'info');
+        }
+
+        // ==================== SHOPPING & SPARE PARTS LOGIC ====================
+        document.getElementById('shopping-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('shop-name').value;
+            const code = document.getElementById('shop-code').value || 'Generico';
+            const category = document.getElementById('shop-category').value;
+            const supplier = document.getElementById('shop-supplier').value || '-';
+            const qty = parseInt(document.getElementById('shop-qty').value) || 1;
+            const price = parseFloat(document.getElementById('shop-price').value) || 0;
+            const linkedTaskId = parseInt(document.getElementById('shop-linked-task').value) || null;
+
+            appState.shopping.unshift({
+                id: Date.now(),
+                name,
+                code,
+                category,
+                supplier,
+                qty,
+                price,
+                status: 'to_buy',
+                linkedTaskId
+            });
+
+            this.reset();
+            document.getElementById('shop-qty').value = 1;
+            saveState();
+            showToast('Ricambio aggiunto alla lista acquisti.');
+        });
+
+        function cycleShoppingStatus(itemId, action) {
+            const item = appState.shopping.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (action === 'buy') {
+                item.status = item.status === 'to_buy' ? 'bought' : 'to_buy';
+                showToast(item.status === 'bought' ? 'Ricambio segnato come acquistato!' : 'Rimesso in lista da acquistare.', 'info');
+            } else if (action === 'install') {
+                item.status = 'installed';
+                appState.tasks.unshift({
+                    id: Date.now(),
+                    title: `Installazione ricambio: ${item.name} (${item.code})`,
+                    category: item.category || 'Motore',
+                    priority: 'Media',
+                    status: 'done',
+                    createdDate: getTodayISO(),
+                    completedDate: getTodayISO(),
+                    completedHours: appState.engineHours
+                });
+                showToast(`Ricambio installato e registrato nello storico a ${formatNumberIT(appState.engineHours)} h!`);
+            }
+            saveState();
+        }
+
+        function deleteShoppingItem(itemId) {
+            appState.shopping = appState.shopping.filter(i => i.id !== itemId);
+            saveState();
+            showToast('Articolo rimosso dalla lista.', 'info');
+        }
+
+        // ==================== RENDERING FUNCTIONS ====================
+        function renderAll() {
+            renderSyncStatus();
+            renderKPIsAndBadges();
+            renderDashboard();
+            renderLogbook();
+            renderTasks();
+            renderShopping();
+            renderDocuments();
+            if (!document.getElementById('view-reports').classList.contains('hidden')) {
+                renderReportPreview();
+            }
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function renderKPIsAndBadges() {
+            const openTasks = appState.tasks.filter(t => t.status !== 'done');
+            const toBuyItems = appState.shopping.filter(s => s.status === 'to_buy');
+            const totalMiles = appState.trips.reduce((sum, t) => sum + (Number(t.miles) || 0), 0);
+            const shoppingBudget = toBuyItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+            document.getElementById('badge-tasks').textContent = openTasks.length;
+            document.getElementById('mob-badge-tasks').textContent = openTasks.length;
+            document.getElementById('badge-shopping').textContent = toBuyItems.length;
+            document.getElementById('mob-badge-shop').textContent = toBuyItems.length;
+
+            document.getElementById('kpi-engine-hours').textContent = `${formatNumberIT(appState.engineHours)} h`;
+            document.getElementById('kpi-total-miles').textContent = `${formatNumberIT(totalMiles)} NM`;
+            document.getElementById('kpi-open-tasks').textContent = openTasks.length;
+            document.getElementById('kpi-shopping-budget').textContent = formatCurrencyIT(shoppingBudget);
+            document.getElementById('shopping-total-budget').textContent = formatCurrencyIT(shoppingBudget);
+
+            const hoursLeft = Math.max(0, appState.nextServiceHours - appState.engineHours);
+            document.getElementById('kpi-service-left').textContent = `Mancano ${formatNumberIT(hoursLeft)} h al tagliando (${formatNumberIT(appState.nextServiceHours)} h)`;
+            const pct = Math.min(100, Math.max(0, ((50 - hoursLeft) / 50) * 100));
+            document.getElementById('kpi-service-bar').style.width = `${pct}%`;
+
+            const linkedSelect = document.getElementById('shop-linked-task');
+            if (linkedSelect) {
+                linkedSelect.innerHTML = `<option value="">-- Nessun lavoro collegato --</option>` +
+                    openTasks.map(t => `<option value="${t.id}">[${t.category}] ${t.title}</option>`).join('');
+            }
+        }
+
+        function renderDashboard() {
+            const dashTasks = document.getElementById('dash-priority-tasks');
+            const openTasks = appState.tasks.filter(t => t.status !== 'done').slice(0, 4);
+            dashTasks.innerHTML = openTasks.length ? openTasks.map(t => `
+                <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md">${t.category}</span>
+                        <p class="text-sm font-semibold text-navy-900 mt-1">${t.title}</p>
+                    </div>
+                    <button onclick="updateTaskStatus(${t.id}, 'done')" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                        Fatto
+                    </button>
+                </div>
+            `).join('') : '<p class="text-sm text-slate-400">Nessun lavoro in sospeso.</p>';
+
+            const dashTrips = document.getElementById('dash-recent-trips');
+            dashTrips.innerHTML = appState.trips.slice(0, 4).map(tr => `
+                <div class="py-2.5 flex items-center justify-between border-b border-slate-100 last:border-none text-sm">
+                    <div>
+                        <div class="font-semibold text-navy-900">${tr.route}</div>
+                        <div class="text-xs text-slate-400">${formatDateIT(tr.date)} • ${tr.notes || 'Navigazione regolare'}</div>
+                    </div>
+                    <div class="text-right shrink-0 ml-3">
+                        <span class="font-bold text-ocean-700">${formatNumberIT(tr.miles)} NM</span>
+                        <div class="text-xs text-slate-500">+${formatNumberIT(tr.hoursUsed)} h moto</div>
+                    </div>
+                </div>
+            `).join('');
+
+            const dashAlerts = document.getElementById('dash-alerts');
+            const alerts = appState.documents.filter(d => d.status !== 'ok');
+            dashAlerts.innerHTML = alerts.map(a => `
+                <div class="p-3 rounded-xl border ${a.status === 'urgent' ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between text-xs">
+                    <div>
+                        <div class="font-bold">${a.title}</div>
+                        <div class="opacity-80 mt-0.5">Scadenza: ${formatDateIT(a.expiry)} (${a.daysLeft} gg)</div>
+                    </div>
+                    <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${a.status === 'urgent' ? 'URGENTE' : 'IN SCADENZA'}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderLogbook() {
+            const tbody = document.getElementById('trips-table-body');
+            tbody.innerHTML = appState.trips.map(tr => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">${formatDateIT(tr.date)}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="font-semibold text-navy-900">${tr.route}</div>
+                        ${tr.notes ? `<div class="text-xs text-slate-400">${tr.notes}</div>` : ''}
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-semibold text-ocean-700">${formatNumberIT(tr.miles)} NM</td>
+                    <td class="py-3.5 px-4 text-right font-mono font-semibold text-navy-900">+${formatNumberIT(tr.hoursUsed)} h</td>
+                    <td class="py-3.5 px-4 text-right font-mono text-slate-600">${formatNumberIT(tr.endHours)} h</td>
+                    <td class="py-3.5 px-4 text-right text-slate-500">${tr.fuel ? tr.fuel + ' L' : '-'}</td>
+                    <td class="py-3.5 px-4 text-right">
+                        <button onclick="deleteTrip(${tr.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            const catFilter = document.getElementById('task-category-filter')?.value || 'ALL';
+            let filtered = appState.tasks;
+            if (appState.currentFilter === 'todo') {
+                filtered = filtered.filter(t => t.status === 'todo');
+            } else if (appState.currentFilter === 'in_progress') {
+                filtered = filtered.filter(t => t.status === 'in_progress');
+            } else if (appState.currentFilter === 'done') {
+                filtered = filtered.filter(t => t.status === 'done');
+            }
+            if (catFilter !== 'ALL') {
+                filtered = filtered.filter(t => t.category === catFilter);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Nessuna attività trovata per i filtri selezionati.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(task => {
+                const isDone = task.status === 'done';
+                const prioColor = task.priority === 'Alta' ? 'bg-coral-50 text-coral-700 border-coral-200' :
+                                  task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                                  'bg-slate-100 text-slate-600 border-slate-200';
+                return `
+                    <div class="bg-white rounded-2xl border ${isDone ? 'border-emerald-200/80 bg-emerald-50/10' : 'border-slate-200/80'} p-5 shadow-sm flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${prioColor}">Priorità ${task.priority}</span>
+                            </div>
+                            <h4 class="font-bold text-navy-900 text-base ${isDone ? 'line-through text-slate-500' : ''}">${task.title}</h4>
+                            <p class="text-xs text-slate-400 mt-1.5">
+                                ${isDone ? `Completato il ${formatDateIT(task.completedDate)} a ${formatNumberIT(task.completedHours)} h motore` : `Inserito il ${formatDateIT(task.createdDate)}`}
+                            </p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                ${!isDone ? `
+                                    <button onclick="updateTaskStatus(${task.id}, 'done')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition flex items-center gap-1">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i> Segna Fatto
+                                    </button>
+                                    ${task.status !== 'in_progress' ? `
+                                        <button onclick="updateTaskStatus(${task.id}, 'in_progress')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition">
+                                            In Corso
+                                        </button>
+                                    ` : ''}
+                                ` : `
+                                    <button onclick="updateTaskStatus(${task.id}, 'todo')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                                        Riapri
+                                    </button>
+                                `}
+                            </div>
+                            <button onclick="deleteTask(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderShopping() {
+            const tbody = document.getElementById('shopping-table-body');
+            tbody.innerHTML = appState.shopping.map(item => {
+                const linkedTask = appState.tasks.find(t => t.id === item.linkedTaskId);
+                const subtotal = item.price * item.qty;
+
+                const statusMap = {
+                    to_buy: { label: 'Da Acquistare', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+                    bought: { label: 'Acquistato (A bordo)', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+                    installed: { label: 'Installato / Sostituito', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+                };
+                const st = statusMap[item.status];
+
+                return `
+                    <tr class="hover:bg-slate-50 transition ${item.status === 'installed' ? 'opacity-65' : ''}">
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-navy-900">${item.name}</div>
+                            <div class="text-xs text-slate-400 font-mono">${item.code} ${item.supplier && item.supplier !== '-' ? '• ' + item.supplier : ''}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600 max-w-[220px]">
+                            <div class="font-semibold text-slate-700 mb-0.5">${item.category || 'Motore'}</div>
+                            ${linkedTask ? `<span class="inline-flex items-center gap-1 text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md truncate max-w-full"><i data-lucide="link" class="w-3 h-3 shrink-0"></i> ${linkedTask.title}</span>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-center font-semibold">${item.qty}</td>
+                        <td class="py-3.5 px-4 text-right font-mono font-semibold text-navy-900">${formatCurrencyIT(subtotal)}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls} whitespace-nowrap">${st.label}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                ${item.status !== 'installed' ? `
+                                    <button onclick="cycleShoppingStatus(${item.id}, 'buy')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 transition">
+                                        ${item.status === 'to_buy' ? 'Acquistato' : 'Da comprare'}
+                                    </button>
+                                    <button onclick="cycleShoppingStatus(${item.id}, 'install')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" title="Registra installazione nello storico manutenzione">
+                                        Installato
+                                    </button>
+                                ` : ''}
+                                <button onclick="deleteShoppingItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderDocuments() {
+            const container = document.getElementById('documents-container');
+            container.innerHTML = appState.documents.map(doc => {
+                const badgeMap = {
+                    ok: { label: 'Valido', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'check-circle-2' },
+                    warning: { label: 'In Scadenza', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'alert-triangle' },
+                    urgent: { label: 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', icon: 'alert-octagon' }
+                };
+                const st = badgeMap[doc.status] || badgeMap.ok;
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
+                                    <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i> ${st.label}
+                                </span>
+                                <span class="text-xs font-mono font-semibold text-slate-500">${doc.expiry === 'Illimitata' ? 'Illimitata' : formatDateIT(doc.expiry)}</span>
+                            </div>
+                            <h4 class="font-bold text-navy-900 text-base">${doc.title}</h4>
+                            <p class="text-xs text-slate-500 mt-1">${doc.notes}</p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                            <span>${doc.daysLeft < 900 ? `Rimanenti: ${doc.daysLeft} giorni` : 'Nessun rinnovo richiesto'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== REPORTS & PDF / WHATSAPP EXPORT ====================
+        function openReportPreset(type) {
+            switchTab('reports');
+            document.getElementById('report-type').value = type;
+            updateReportFilterOptions();
+            renderReportPreview();
+        }
+
+        function updateReportFilterOptions() {
+            const type = document.getElementById('report-type').value;
+            const statusSelect = document.getElementById('report-status');
+            if (type === 'maintenance') {
+                statusSelect.innerHTML = `
+                    <option value="ALL">Tutti i lavori (Da fare + Fatti)</option>
+                    <option value="OPEN">Solo Lavori Da Fare / In Corso (Ordine Cantiere)</option>
+                    <option value="DONE">Solo Lavori Completati (Storico Certificato)</option>
+                `;
+            } else {
+                statusSelect.innerHTML = `
+                    <option value="TO_BUY">Solo Materiali Da Acquistare (Preventivo)</option>
+                    <option value="ALL">Tutti i Ricambi (Da acquistare + A bordo)</option>
+                    <option value="BOUGHT">Solo Ricambi Già Acquistati / A Bordo</option>
+                `;
+            }
+        }
+
+        function renderReportPreview() {
+            const type = document.getElementById('report-type').value;
+            const statusFilter = document.getElementById('report-status').value;
+            const catFilter = document.getElementById('report-category').value;
+
+            document.getElementById('rep-engine-hours').textContent = `${formatNumberIT(appState.engineHours)} h`;
+            document.getElementById('rep-date').textContent = formatDateIT(getTodayISO());
+
+            const tableContainer = document.getElementById('rep-table-container');
+            const footerSummary = document.getElementById('rep-footer-summary');
+
+            if (type === 'maintenance') {
+                document.getElementById('rep-doc-title').textContent = 'REPORT MANUTENZIONI & LAVORI DI BORDO';
+                let items = appState.tasks;
+                if (statusFilter === 'OPEN') items = items.filter(t => t.status !== 'done');
+                if (statusFilter === 'DONE') items = items.filter(t => t.status === 'done');
+                if (catFilter !== 'ALL') items = items.filter(t => t.category === catFilter);
+
+                document.getElementById('rep-doc-subtitle').textContent = `Filtro Stato: ${statusFilter === 'OPEN' ? 'Da Fare / In Corso' : statusFilter === 'DONE' ? 'Completati' : 'Tutti'} • Categoria: ${catFilter === 'ALL' ? 'Tutte' : catFilter}`;
+
+                if (items.length === 0) {
+                    tableContainer.innerHTML = `<p class="text-sm text-slate-500 py-8 text-center">Nessun intervento trovato con i filtri selezionati.</p>`;
+                    footerSummary.innerHTML = '';
+                    return;
+                }
+
+                tableContainer.innerHTML = `
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-navy-900 text-white uppercase text-[11px] tracking-wider">
+                                <th class="py-2.5 px-3 rounded-tl-lg">Categoria</th>
+                                <th class="py-2.5 px-3">Descrizione Intervento</th>
+                                <th class="py-2.5 px-3 text-center">Priorità</th>
+                                <th class="py-2.5 px-3 text-center">Stato</th>
+                                <th class="py-2.5 px-3 text-right rounded-tr-lg">Data / Ore Motore</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 border-b border-slate-300">
+                            ${items.map(t => `
+                                <tr>
+                                    <td class="py-3 px-3 font-semibold text-slate-700 whitespace-nowrap">${t.category}</td>
+                                    <td class="py-3 px-3 font-medium text-navy-900">${t.title}</td>
+                                    <td class="py-3 px-3 text-center">${t.priority}</td>
+                                    <td class="py-3 px-3 text-center font-bold ${t.status === 'done' ? 'text-emerald-700' : 'text-amber-700'}">
+                                        ${t.status === 'done' ? 'COMPLETATO' : t.status === 'in_progress' ? 'IN CORSO' : 'DA FARE'}
+                                    </td>
+                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-600 whitespace-nowrap">
+                                        ${t.status === 'done' ? `${formatDateIT(t.completedDate)} (${formatNumberIT(t.completedHours)}h)` : `Ins. ${formatDateIT(t.createdDate)}`}
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+
+                const doneCount = items.filter(i => i.status === 'done').length;
+                const openCount = items.length - doneCount;
+                footerSummary.innerHTML = `
+                    <span>Totale interventi elencati: <strong>${items.length}</strong> (${openCount} da eseguire, ${doneCount} completati)</span>
+                    <span>Documento generato da Logbook Nautico S/Y GOOD GAME (Solaris 64 RS)</span>
+                `;
+            } else {
+                document.getElementById('rep-doc-title').textContent = 'DISTINTA MATERIALI & RICAMBI DA ACQUISTARE';
+                let items = appState.shopping;
+                if (statusFilter === 'TO_BUY') items = items.filter(i => i.status === 'to_buy');
+                if (statusFilter === 'BOUGHT') items = items.filter(i => i.status === 'bought');
+                if (catFilter !== 'ALL') items = items.filter(i => (i.category || 'Motore') === catFilter);
+
+                document.getElementById('rep-doc-subtitle').textContent = `Filtro Stato: ${statusFilter === 'TO_BUY' ? 'Da Acquistare' : statusFilter === 'BOUGHT' ? 'Già Acquistati' : 'Tutti'} • Categoria: ${catFilter === 'ALL' ? 'Tutte' : catFilter}`;
+
+                if (items.length === 0) {
+                    tableContainer.innerHTML = `<p class="text-sm text-slate-500 py-8 text-center">Nessun materiale trovato con i filtri selezionati.</p>`;
+                    footerSummary.innerHTML = '';
+                    return;
+                }
+
+                const grandTotal = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+                tableContainer.innerHTML = `
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-navy-900 text-white uppercase text-[11px] tracking-wider">
+                                <th class="py-2.5 px-3 rounded-tl-lg">Articolo / Componente</th>
+                                <th class="py-2.5 px-3">Codice / Rif.</th>
+                                <th class="py-2.5 px-3">Fornitore</th>
+                                <th class="py-2.5 px-3 text-center">Q.tà</th>
+                                <th class="py-2.5 px-3 text-right">Prezzo Unit.</th>
+                                <th class="py-2.5 px-3 text-right rounded-tr-lg">Subtotale</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 border-b border-slate-300">
+                            ${items.map(i => `
+                                <tr>
+                                    <td class="py-3 px-3 font-semibold text-navy-900">${i.name}</td>
+                                    <td class="py-3 px-3 font-mono text-xs text-slate-600">${i.code}</td>
+                                    <td class="py-3 px-3 text-xs text-slate-600">${i.supplier || '-'}</td>
+                                    <td class="py-3 px-3 text-center font-bold">${i.qty}</td>
+                                    <td class="py-3 px-3 text-right font-mono">${formatCurrencyIT(i.price)}</td>
+                                    <td class="py-3 px-3 text-right font-mono font-bold text-navy-900">${formatCurrencyIT(i.price * i.qty)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-100 font-bold text-navy-900">
+                                <td colspan="5" class="py-3 px-3 text-right uppercase text-xs tracking-wider">Totale Stimato Materiali:</td>
+                                <td class="py-3 px-3 text-right font-mono text-base text-ocean-700">${formatCurrencyIT(grandTotal)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                `;
+
+                footerSummary.innerHTML = `
+                    <span>Articoli in distinta: <strong>${items.length}</strong> (Totale pezzi: ${items.reduce((s, i) => s + i.qty, 0)})</span>
+                    <span>S/Y GOOD GAME (Solaris 64 RS) — Richiesta preventivo / Lista bordo</span>
+                `;
+            }
+        }
+
+        function copyReportForWhatsApp() {
+            const type = document.getElementById('report-type').value;
+            const statusFilter = document.getElementById('report-status').value;
+            const catFilter = document.getElementById('report-category').value;
+
+            let text = `⛵ *LOGBOOK S/Y GOOD GAME (Solaris 64 RS)* (${formatDateIT(getTodayISO())} - Ore Motore: ${formatNumberIT(appState.engineHours)}h)\n`;
+
+            if (type === 'maintenance') {
+                text += `🔧 *REPORT MANUTENZIONI*\n────────────────────\n`;
+                let items = appState.tasks;
+                if (statusFilter === 'OPEN') items = items.filter(t => t.status !== 'done');
+                if (statusFilter === 'DONE') items = items.filter(t => t.status === 'done');
+                if (catFilter !== 'ALL') items = items.filter(t => t.category === catFilter);
+
+                items.forEach(t => {
+                    const icon = t.status === 'done' ? '✅' : '🔸';
+                    const extra = t.status === 'done' ? ` [Fatto il ${formatDateIT(t.completedDate)} a ${formatNumberIT(t.completedHours)}h]` : ` [${t.priority}]`;
+                    text += `${icon} *${t.category}*: ${t.title}${extra}\n`;
+                });
+            } else {
+                text += `🛒 *LISTA MATERIALI & RICAMBI*\n────────────────────\n`;
+                let items = appState.shopping;
+                if (statusFilter === 'TO_BUY') items = items.filter(i => i.status === 'to_buy');
+                if (statusFilter === 'BOUGHT') items = items.filter(i => i.status === 'bought');
+                if (catFilter !== 'ALL') items = items.filter(i => (i.category || 'Motore') === catFilter);
+
+                let total = 0;
+                items.forEach(i => {
+                    const sub = i.price * i.qty;
+                    total += sub;
+                    text += `• ${i.qty}x *${i.name}* (Cod: ${i.code}) — ${formatCurrencyIT(sub)}\n`;
+                });
+                text += `────────────────────\n💰 *Totale Stimato:* ${formatCurrencyIT(total)}`;
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('Report copiato! Pronto da incollare su WhatsApp o Email.');
+        }
+
+        // ==================== OFFLINE-FIRST & GOOGLE SHEETS SYNC ====================
+        function renderSyncStatus() {
+            const isOnline = navigator.onLine;
+            const netEl = document.getElementById('network-indicator');
+            const queueEl = document.getElementById('sync-queue-status');
+            const badgeEl = document.getElementById('badge-sync-pending');
+            const gsBadge = document.getElementById('gs-connection-badge');
+            const lastSyncEl = document.getElementById('last-sync-label');
+
+            if (isOnline) {
+                netEl.className = 'inline-flex items-center gap-1.5 font-semibold text-emerald-400';
+                netEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Online`;
+            } else {
+                netEl.className = 'inline-flex items-center gap-1.5 font-semibold text-amber-400';
+                netEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline (Modalità Barca)`;
+            }
+
+            const pending = appState.pendingSyncCount || 0;
+            if (pending > 0) {
+                queueEl.innerHTML = `<span class="text-amber-300 font-semibold">${pending} modifiche</span> salvate in locale in attesa di sync`;
+                badgeEl.textContent = pending;
+                badgeEl.classList.remove('hidden');
+            } else {
+                queueEl.textContent = 'Tutte le modifiche sincronizzate / salvate in locale';
+                badgeEl.classList.add('hidden');
+            }
+
+            if (appState.googleScriptUrl) {
+                gsBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                gsBadge.textContent = 'URL Collegato';
+            } else {
+                gsBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+                gsBadge.textContent = 'Non configurato';
+            }
+
+            if (appState.lastSyncTime) {
+                lastSyncEl.textContent = `Ultimo sync: ${appState.lastSyncTime}`;
+            }
+        }
+
+        window.addEventListener('online', () => {
+            renderSyncStatus();
+            showToast('Connessione internet ripristinata! Puoi sincronizzare con Google Sheets.', 'info');
+        });
+        window.addEventListener('offline', () => {
+            renderSyncStatus();
+            showToast('Sei offline: i dati continuano a salvarsi sul dispositivo.', 'warning');
+        });
+
+        document.getElementById('gs-config-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            appState.googleScriptUrl = document.getElementById('gs-webapp-url').value.trim();
+            saveState(false);
+            showToast('URL Web App Google Sheets salvato!');
+        });
+
+        async function syncWithGoogleSheets() {
+            if (!navigator.onLine) {
+                showToast('Nessuna connessione internet. I dati restano al sicuro in locale.', 'warning');
+                return;
+            }
+            if (!appState.googleScriptUrl) {
+                switchTab('sync');
+                showToast('Inserisci prima l’URL della Web App di Google Apps Script.', 'info');
+                return;
+            }
+
+            const icon = document.getElementById('sync-icon');
+            icon.classList.add('animate-spin');
+
+            try {
+                await fetch(appState.googleScriptUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        trips: appState.trips,
+                        tasks: appState.tasks,
+                        shopping: appState.shopping,
+                        documents: appState.documents
+                    })
+                });
+
+                const now = new Date();
+                appState.lastSyncTime = `${now.toLocaleDateString('it-IT')} ${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+                appState.pendingSyncCount = 0;
+                saveState(false);
+                showToast('Dati inviati con successo al tuo Foglio Google!');
+            } catch (err) {
+                showToast('Errore durante la sincronizzazione. Verifica l’URL dello script.', 'warning');
+            } finally {
+                icon.classList.remove('animate-spin');
+            }
+        }
+
+        async function pullFromGoogleSheets() {
+            if (!navigator.onLine || !appState.googleScriptUrl) {
+                showToast('Verifica connessione e URL Google Apps Script.', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch(appState.googleScriptUrl);
+                const json = await res.json();
+                if (json.status === 'ok' && json.data) {
+                    if (json.data.Navigazione && json.data.Navigazione.length > 0) {
+                        appState.trips = json.data.Navigazione.map((r, idx) => ({
+                            id: Date.now() + idx,
+                            date: String(r.Data).split('T')[0],
+                            route: r.Rotta,
+                            miles: Number(r.Miglia_NM) || 0,
+                            hoursUsed: Number(r.Ore_Moto) || 0,
+                            endHours: Number(r.Contaore_Finale) || appState.engineHours,
+                            fuel: Number(r.Gasolio_L) || 0,
+                            notes: r.Note || ''
+                        }));
+                        appState.engineHours = Math.max(...appState.trips.map(t => t.endHours));
+                    }
+                    appState.pendingSyncCount = 0;
+                    saveState(false);
+                    showToast('Dati scaricati e aggiornati da Google Sheets!');
+                }
+            } catch (e) {
+                showToast('Impossibile leggere dal Foglio Google. Verifica i permessi di deployment ("Chiunque").', 'warning');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const code = document.getElementById('apps-script-snippet').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Codice Google Apps Script copiato negli appunti!');
+        }
+
+        function exportCSV(section) {
+            let headers = [];
+            let rows = [];
+            let filename = `logbook_good_game_${section}_${getTodayISO()}.csv`;
+
+            if (section === 'trips') {
+                headers = ['Data', 'Rotta', 'Miglia_NM', 'Ore_Moto', 'Contaore_Finale', 'Gasolio_L', 'Note'];
+                rows = appState.trips.map(t => [t.date, `"${t.route}"`, t.miles, t.hoursUsed, t.endHours, t.fuel, `"${t.notes}"`]);
+            } else if (section === 'tasks') {
+                headers = ['ID', 'Categoria', 'Descrizione', 'Priorita', 'Stato', 'Data_Inserimento', 'Data_Completamento', 'Ore_Motore'];
+                rows = appState.tasks.map(t => [t.id, `"${t.category}"`, `"${t.title}"`, t.priority, t.status, t.createdDate, t.completedDate || '', t.completedHours || '']);
+            } else if (section === 'shopping') {
+                headers = ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'];
+                rows = appState.shopping.map(s => [s.id, `"${s.name}"`, `"${s.code}"`, `"${s.category || 'Motore'}"`, `"${s.supplier || ''}"`, s.qty, s.price, s.qty * s.price, s.status]);
+            } else if (section === 'documents') {
+                headers = ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Note'];
+                rows = appState.documents.map(d => [`"${d.title}"`, d.expiry, d.status, `"${d.notes}"`]);
+            }
+
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`File ${filename} scaricato!`);
+        }
+
+        function downloadBackupJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const link = document.createElement('a');
+            link.setAttribute('href', dataStr);
+            link.setAttribute('download', `backup_logbook_good_game_${getTodayISO()}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Backup JSON scaricato!');
+        }
+
+        function restoreBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && imported.trips && imported.tasks) {
+                        appState = imported;
+                        saveState(false);
+                        showToast('Backup ripristinato con successo!');
+                    } else {
+                        showToast('File JSON non valido.', 'warning');
+                    }
+                } catch (err) {
+                    showToast('Errore nella lettura del file di backup.', 'warning');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateReportFilterOptions();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
