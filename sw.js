@@ -1,57 +1,77 @@
 // Service Worker per Logbook Nautico S/Y GOOD GAME (Solaris 64 RS)
 // Permette l'apertura e l'uso completo dell'app anche offline / in modalità aereo
 
-const CACHE_NAME = 'good-game-logbook-v3';
+const CACHE_NAME = 'good-game-logbook-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
+  './icon.svg',
   'https://cdn.tailwindcss.com',
-  'https://unpkg.com/lucide@latest',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'
+  'https://unpkg.com/lucide@latest'
 ];
 
-// Installazione: salva nella cache i file principali e le librerie
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE).catch((err) => {
-        console.warn('Alcune risorse esterne verranno messe in cache al primo utilizzo:', err);
+      return cache.addAll(ASSETS_TO_CACHE).catch(() => {
+        // Ignora eventuali errori di cache su risorse esterne durante l'installazione
       });
     })
   );
   self.skipWaiting();
 });
 
-// Attivazione: pulizia eventuali cache obsolete
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames
+          .filter((name) => name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      );
+    })
   );
   self.clients.claim();
 });
 
-// Intercettazione richieste: Network-First per dati/pagine, con fallback immediato alla Cache offline
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  // Escludi le chiamate API verso Google Apps Script dalla cache
-  if (event.request.url.includes('script.google.com')) return;
+  // Non intercettare chiamate POST/GET verso Google Apps Script
+  if (event.request.url.includes('script.google.com') || event.request.method !== 'GET') {
+    return;
+  }
 
   event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
-        const responseClone = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseClone);
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        // Aggiorna la cache in background quando c'è rete (Stale-While-Revalidate)
+        fetch(event.request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put(event.request, networkResponse.clone());
+              });
+            }
+          })
+          .catch(() => {});
+        return cachedResponse;
+      }
+
+      return fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseClone);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => {
+          if (event.request.mode === 'navigate') {
+            return caches.match('./index.html');
+          }
         });
-        return networkResponse;
-      })
-      .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
-          return cachedResponse || caches.match('./index.html');
-        });
-      })
+    })
   );
 });
