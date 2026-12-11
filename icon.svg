@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="seaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2942" />
+      <stop offset="100%" stop-color="#061121" />
+    </linearGradient>
+    <linearGradient id="mainSail" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e0f2fe" />
+    </linearGradient>
+    <linearGradient id="jibSail" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sfondo arrotondato stile App Icon -->
+  <rect width="512" height="512" rx="112" fill="url(#seaBg)" />
+
+  <!-- Anello bussola decorativo -->
+  <circle cx="256" cy="242" r="184" fill="none" stroke="#1d4a75" stroke-width="4" stroke-dasharray="10 10" />
+
+  <!-- Albero -->
+  <line x1="264" y1="86" x2="264" y2="338" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+
+  <!-- Randa (Main Sail) -->
+  <path d="M 274 96 C 335 165, 368 245, 376 320 L 274 320 Z" fill="url(#mainSail)" />
+
+  <!-- Fiocco / Genoa (Jib Sail) -->
+  <path d="M 254 114 C 195 190, 155 255, 132 320 L 254 320 Z" fill="url(#jibSail)" />
+
+  <!-- Scafo Solaris 64 RS -->
+  <path d="M 104 334 L 408 334 C 394 362, 364 374, 320 374 L 168 374 C 134 374, 114 358, 104 334 Z" fill="#ffffff" />
+  <!-- Linea di galleggiamento azzurra -->
+  <path d="M 116 352 L 396 352" stroke="#0284c7" stroke-width="5" stroke-linecap="round" />
+
+  <!-- Onde stilizzate -->
+  <path d="M 124 398 Q 168 386, 212 398 T 300 398 T 388 398" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" />
+
+  <!-- Sigla Barca -->
+  <text x="256" y="452" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="800" letter-spacing="4" fill="#38bdf8" text-anchor="middle">GOOD GAME</text>
+</svg>
