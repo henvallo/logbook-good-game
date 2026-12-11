@@ -187,6 +187,10 @@
                     </div>
                     <span id="badge-docs-dot" class="w-2 h-2 rounded-full bg-coral-500"></span>
                 </button>
+                <button onclick="switchTab('specs')" id="nav-specs" class="nav-btn w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                    <span>Scheda Tecnica & Matricole</span>
+                </button>
                 <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors hover:bg-navy-800/50 hover:text-white">
                     <i data-lucide="file-text" class="w-5 h-5"></i>
                     <span>Report & PDF</span>
@@ -665,8 +669,8 @@
                                     <i data-lucide="file-check-2" class="w-5 h-5"></i>
                                 </div>
                                 <div>
-                                    <h3 id="doc-modal-title" class="font-bold text-navy-900 text-lg">Documento di Bordo</h3>
-                                    <p class="text-xs text-slate-500">Collega il file PDF da Google Drive e imposta la scadenza</p>
+                                    <h3 id="doc-modal-title" class="font-bold text-navy-900 text-lg">Documento / Controllo</h3>
+                                    <p class="text-xs text-slate-500">Lo stato (Valido / In Scadenza / Urgente) viene calcolato automaticamente</p>
                                 </div>
                             </div>
                             <button onclick="closeDocModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
@@ -677,41 +681,240 @@
                             <input type="hidden" id="doc-edit-id">
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nome Documento / Dotazione</label>
-                                <input type="text" id="doc-title-input" placeholder="Es. Licenza di Navigazione" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                <input type="text" id="doc-title-input" placeholder="Es. Controllo Estintori / Licenza Navigazione" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
                             </div>
-                            <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tipologia Scadenza</label>
+                                <select id="doc-type-input" onchange="toggleDocTypeFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="fixed">📅 Data Fissa (Certificato / Polizza / RINA)</option>
+                                    <option value="periodic">🔄 Controllo Periodico Ricorrente (Estintori, Salvagenti, ecc.)</option>
+                                    <option value="unlimited">♾️ Nessuna Scadenza (Illimitata)</option>
+                                </select>
+                            </div>
+                            <div id="doc-fixed-date-wrap">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Data di Scadenza</label>
+                                <input type="date" id="doc-expiry-input" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div id="doc-periodic-wrap" class="hidden grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Scadenza (o Illimitata)</label>
-                                    <input type="text" id="doc-expiry-input" placeholder="2027-05-30 o Illimitata" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Intervallo (Mesi)</label>
+                                    <input type="number" min="1" max="120" id="doc-period-months-input" value="12" placeholder="12" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Stato</label>
-                                    <select id="doc-status-input" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
-                                        <option value="ok">🟢 Valido</option>
-                                        <option value="warning">🟡 In Scadenza</option>
-                                        <option value="urgent">🔴 Scadenza Imminente</option>
-                                    </select>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Prossimo Controllo</label>
+                                    <input type="date" id="doc-next-check-input" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Link Google Drive (PDF / Scansione)</label>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Link Google Drive (PDF / Scansione - opzionale)</label>
                                 <input type="url" id="doc-drive-url-input" placeholder="https://drive.google.com/file/d/..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:ring-2 focus:ring-ocean-500 outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Note</label>
-                                <input type="text" id="doc-notes-input" placeholder="Es. Originale in carteggio, copia in Drive" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                <input type="text" id="doc-notes-input" placeholder="Es. Controllo pressione manometro e sigilli" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
                             </div>
                             <div class="flex gap-3 pt-2">
                                 <button type="button" onclick="closeDocModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
-                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva Documento</button>
+                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva</button>
                             </div>
                         </form>
                     </div>
                 </div>
 
-                <!-- ==================== 6. REPORTS & PDF EXPORT VIEW ==================== -->
+                <!-- Confirm Delete Document Modal -->
+                <div id="delete-doc-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-xl bg-coral-50 text-coral-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="trash-2" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-navy-900 text-lg">Rimuovi Scadenza / Dotazione</h3>
+                                <p class="text-xs text-slate-500">Conferma eliminazione definitiva</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                            Sei sicuro di voler eliminare <strong id="delete-doc-name" class="text-navy-900">questa voce</strong> dall'elenco scadenze e dotazioni?
+                        </p>
+                        <div class="flex gap-3">
+                            <button type="button" onclick="closeDeleteDocModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
+                            <button type="button" onclick="confirmDeleteDocument()" class="flex-1 py-2.5 px-4 rounded-xl bg-coral-600 text-white font-semibold text-sm hover:bg-coral-500 shadow-sm transition">Sì, Rimuovi</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 6. TECHNICAL SPECS & SERIAL NUMBERS VIEW ==================== -->
+                <section id="view-specs" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                                <i data-lucide="cpu" class="w-5 h-5 text-ocean-600"></i>
+                                Scheda Tecnica, Matricole & Piano Velico — S/Y GOOD GAME
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Dati costruttore Solaris 64 RS, matricole motore/invertitore/elica, superfici veliche (m²) e impianti</p>
+                        </div>
+                        <button type="button" onclick="copyTechSpecsForWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition self-start sm:self-auto">
+                            <i data-lucide="share-2" class="w-4 h-4"></i> Copia Scheda per Meccanico / Veleria
+                        </button>
+                    </div>
+
+                    <form id="tech-specs-form" class="space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- 1. Scafo & Dimensioni -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <h4 class="font-bold text-navy-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                                    <i data-lucide="anchor" class="w-4 h-4 text-ocean-600"></i>
+                                    1. Scafo, Omologazione & Dimensioni
+                                </h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Cantiere / Modello</label>
+                                        <input type="text" id="spec-model" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-navy-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Matricola Scafo (HIN / CIN)</label>
+                                        <input type="text" id="spec-hin" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-navy-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Anno Costruzione</label>
+                                        <input type="text" id="spec-year" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Bandiera / Immatricolazione</label>
+                                        <input type="text" id="spec-flag" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Lunghezza f.t. (LOA) / Baglio</label>
+                                        <input type="text" id="spec-dimensions" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Pescaggio / Dislocamento</label>
+                                        <input type="text" id="spec-draft-disp" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Capacità Serbatoi Gasolio</label>
+                                        <input type="text" id="spec-fuel-cap" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Capacità Serbatoi Acqua</label>
+                                        <input type="text" id="spec-water-cap" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 2. Motore, Invertitore & Elica -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <h4 class="font-bold text-navy-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                                    <i data-lucide="settings" class="w-4 h-4 text-ocean-600"></i>
+                                    2. Motore, Invertitore & Elica (Matricole)
+                                </h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Modello Motore & Potenza</label>
+                                        <input type="text" id="spec-engine-model" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-navy-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Matricola Motore (Serial N°)</label>
+                                        <input type="text" id="spec-engine-serial" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold text-ocean-700 bg-ocean-50/40">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Modello Invertitore / Saildrive</label>
+                                        <input type="text" id="spec-gearbox-model" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Matricola Invertitore & Rapporto</label>
+                                        <input type="text" id="spec-gearbox-serial" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Elica (Marca, Pale, Passo/Ø)</label>
+                                        <input type="text" id="spec-propeller-model" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Matricola Elica & Zinco</label>
+                                        <input type="text" id="spec-propeller-serial" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Codici Rapidi Filtri / Olio / Girante</label>
+                                        <input type="text" id="spec-engine-consumables" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. Alberatura & Piano Velico -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <h4 class="font-bold text-navy-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                                    <i data-lucide="wind" class="w-4 h-4 text-ocean-600"></i>
+                                    3. Alberatura & Superfici Veliche (m²)
+                                </h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Albero & Boma (Materiale/Marca)</label>
+                                        <input type="text" id="spec-mast" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Misure Piano Velico (I / J / P / E)</label>
+                                        <input type="text" id="spec-rig-dims" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Randa (m² & Materiale)</label>
+                                        <input type="text" id="spec-sail-main" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-navy-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Fiocco Autovirante / Genoa (m²)</label>
+                                        <input type="text" id="spec-sail-jib" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-navy-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Code 0 / Drifter (m²)</label>
+                                        <input type="text" id="spec-sail-code0" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Gennaker / Trinchetta (m²)</label>
+                                        <input type="text" id="spec-sail-gennaker" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4. Impianti Ausiliari -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <h4 class="font-bold text-navy-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                                    <i data-lucide="zap" class="w-4 h-4 text-ocean-600"></i>
+                                    4. Impianti Ausiliari, Generatore & Batterie
+                                </h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Generatore (Modello & Matricola)</label>
+                                        <input type="text" id="spec-generator" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Dissalatore (Modello & Portata)</label>
+                                        <input type="text" id="spec-watermaker" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Elica di Prua / Poppa</label>
+                                        <input type="text" id="spec-thrusters" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Banco Batterie Servizi / Motore</label>
+                                        <input type="text" id="spec-batteries" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-xs font-semibold text-slate-500 mb-1">Note Tecniche Aggiuntive (Winch, Elettronica, Tender)</label>
+                                        <input type="text" id="spec-notes" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-6 py-3 rounded-xl shadow-md flex items-center gap-2 transition">
+                                <i data-lucide="save" class="w-4 h-4"></i> Salva Scheda Tecnica & Matricole
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ==================== 7. REPORTS & PDF EXPORT VIEW ==================== -->
                 <section id="view-reports" class="hidden space-y-6">
-                    <!-- Report Controls Card -->
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 no-print">
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                             <div>
@@ -731,7 +934,6 @@
                             </div>
                         </div>
 
-                        <!-- Filters Row -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Tipologia Report</label>
@@ -758,9 +960,7 @@
                         </div>
                     </div>
 
-                    <!-- Printable Document Preview -->
                     <div id="printable-report-area" class="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-10 max-w-4xl mx-auto">
-                        <!-- Document Header -->
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b-2 border-navy-900">
                             <div>
                                 <div class="flex items-center gap-2 text-navy-900">
@@ -778,18 +978,15 @@
                             </div>
                         </div>
 
-                        <!-- Dynamic Report Table Container -->
                         <div id="rep-table-container" class="my-6 overflow-x-auto"></div>
 
-                        <!-- Report Footer / Summary -->
                         <div id="rep-footer-summary" class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500"></div>
                     </div>
                 </section>
 
-                <!-- ==================== 7. GOOGLE SHEETS & OFFLINE SYNC VIEW ==================== -->
+                <!-- ==================== 8. GOOGLE SHEETS & OFFLINE SYNC VIEW ==================== -->
                 <section id="view-sync" class="hidden space-y-6">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        <!-- Left: Connection & Backup Controls -->
                         <div class="lg:col-span-7 space-y-6">
                             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
                                 <div class="flex items-center justify-between mb-4">
@@ -824,7 +1021,6 @@
                                 </form>
                             </div>
 
-                            <!-- CSV Export & Local Backup Card -->
                             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
                                 <div>
                                     <h3 class="font-bold text-navy-900 text-base flex items-center gap-2">
@@ -866,7 +1062,6 @@
                             </div>
                         </div>
 
-                        <!-- Right: Google Apps Script Code Snippet -->
                         <div class="lg:col-span-5 bg-navy-950 text-slate-200 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between gap-2 mb-3">
@@ -883,7 +1078,7 @@
                                 </p>
                                 <pre id="apps-script-snippet" class="bg-navy-900/90 border border-navy-800 rounded-xl p-3 text-[11px] font-mono text-sky-200 overflow-x-auto max-h-80 leading-relaxed">function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheets = ['Navigazione', 'Manutenzioni', 'Ricambi_Acquisti', 'Scadenze'];
+  const sheets = ['Navigazione', 'Manutenzioni', 'Ricambi_Acquisti', 'Scadenze', 'Scheda_Tecnica'];
   const result = {};
   sheets.forEach(name => {
     const sh = ss.getSheetByName(name);
@@ -926,8 +1121,13 @@ function doPost(e) {
   writeSheet('Ricambi_Acquisti', ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'],
     (payload.shopping || []).map(s => [s.id, s.name, s.code, s.category || 'Motore', s.supplier || '', s.qty, s.price, s.qty * s.price, s.status]));
 
-  writeSheet('Scadenze', ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Link_Drive', 'Note'],
-    (payload.documents || []).map(d => [d.title, d.expiry, d.status, d.driveUrl || '', d.notes]));
+  writeSheet('Scadenze', ['Documento_Dotazione', 'Data_Scadenza', 'Periodicita_Mesi', 'Ultimo_Controllo', 'Link_Drive', 'Note'],
+    (payload.documents || []).map(d => [d.title, d.expiry, d.periodicMonths || 0, d.lastChecked || '', d.driveUrl || '', d.notes]));
+
+  if (payload.specs) {
+    const specRows = Object.entries(payload.specs).map(([k, v]) => [k, v]);
+    writeSheet('Scheda_Tecnica', ['Parametro', 'Valore'], specRows);
+  }
 
   return ContentService.createTextOutput(JSON.stringify({ status: 'synced', timestamp: new Date().toISOString() }))
     .setMimeType(ContentService.MimeType.JSON);
@@ -987,6 +1187,10 @@ function doPost(e) {
             <i data-lucide="file-text" class="w-5 h-5"></i>
             <span>Report</span>
         </button>
+        <button onclick="switchTab('specs')" id="mob-specs" class="mob-btn flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+            <span>Tecnica</span>
+        </button>
         <button onclick="switchTab('documents')" id="mob-documents" class="mob-btn flex-1 py-2.5 flex flex-col items-center gap-1 text-[10px] font-semibold text-slate-500">
             <i data-lucide="shield-check" class="w-5 h-5"></i>
             <span>Scadenze</span>
@@ -995,6 +1199,35 @@ function doPost(e) {
 
     <script>
         // ==================== INITIAL STATE & MOCK DATA ====================
+        const DEFAULT_SPECS = {
+            model: 'Solaris Yachts — Solaris 64 RS',
+            hin: 'IT-SOL64RS-000',
+            year: '2022',
+            flag: 'Italiana — Diporto',
+            dimensions: 'LOA 19,40 m • Baglio max 5,40 m',
+            draftDisp: 'Pescaggio 3,30 m • Disl. 26.800 kg',
+            fuelCap: '900 Litri',
+            waterCap: '800 Litri',
+            engineModel: 'Volvo Penta D4-175 (175 CV / 129 kW)',
+            engineSerial: 'Da compilare (es. A1123456)',
+            gearboxModel: 'Invertitore idraulico HS45AE / V-Drive',
+            gearboxSerial: 'Da compilare • Rapp. 2.43:1',
+            propellerModel: 'Flexofold 4 pale abbattibili',
+            propellerSerial: 'Matricola elica • Zinco ogiva FF-64',
+            engineConsumables: 'Olio VDS-4.5 15W-40 (13,5 L) • Filtro Olio 22030848 • Girante 21951354',
+            mast: 'Albero e Boma V-Boom in Carbonio (Hall Spars)',
+            rigDims: 'I: 25,60 m • J: 7,45 m • P: 24,50 m • E: 8,20 m',
+            sailMain: '122 m² — Randa steccata Full Batten',
+            sailJib: '94 m² — Fiocco autovirante (Genoa 106%: 105 m²)',
+            sailCode0: '175 m² — Code 0 su frullone Ubi Maior',
+            sailGennaker: '310 m² — Gennaker A2 + Trinchetta 48 m²',
+            generator: 'Fischer Panda / Onan 11 kW — Matr. da inserire',
+            watermaker: 'Schenker Zen 150 (150 L/h — 24V)',
+            thrusters: 'Elica di prua e di poppa retrattili 24V',
+            batteries: 'Banco Servizi 24V LiFePO4 600Ah + Avviamento 12V',
+            notes: 'Winch elettrici Harken Performa • Elettronica completa B&G H5000 / Zeus3S • Garage tender 3,20 m.'
+        };
+
         const DEFAULT_STATE = {
             boatName: "S/Y GOOD GAME",
             boatModel: "Solaris 64 RS",
@@ -1004,6 +1237,7 @@ function doPost(e) {
             googleScriptUrl: '',
             pendingSyncCount: 0,
             lastSyncTime: null,
+            specs: JSON.parse(JSON.stringify(DEFAULT_SPECS)),
             trips: [
                 { id: 1, date: '2026-11-28', route: 'Ancona → Baia di Portonovo → Ancona', miles: 14.5, hoursUsed: 1.8, endHours: 1245.5, fuel: 4, notes: 'Maestro 10 kt, test motore dopo sostituzione prefiltro.' },
                 { id: 2, date: '2026-10-18', route: 'Ancona → Numana → Sirolo', miles: 22.0, hoursUsed: 2.5, endHours: 1243.7, fuel: 6, notes: 'Vela con randa e genoa al traverso, rientro a motore.' },
@@ -1028,19 +1262,23 @@ function doPost(e) {
                 { id: 205, name: 'Anodo Zinco ogiva elica Flexofold', code: 'FF-ANODE-64', category: 'Carena/Scafo', supplier: 'Osculati', qty: 2, price: 32.00, status: 'bought', linkedTaskId: 105 }
             ],
             documents: [
-                { id: 300, title: 'Licenza di Navigazione', expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Immatricolazione unità da diporto S/Y GOOD GAME.' },
-                { id: 301, title: 'Certificato di Sicurezza (RINA)', expiry: '2027-04-15', status: 'ok', daysLeft: 125, driveUrl: '', notes: 'Visita periodica quinquennale regolare.' },
-                { id: 302, title: 'Polizza Corpi & RC Imbarcazione', expiry: '2027-01-20', status: 'warning', daysLeft: 40, driveUrl: '', notes: 'Rinnovo annuale Pantaenius in scadenza.' },
-                { id: 303, title: 'Revisione Zattera Autogonfiabile (8p)', expiry: '2026-12-28', status: 'urgent', daysLeft: 17, driveUrl: '', notes: 'Consegnare al centro revisioni entro fine mese!' },
-                { id: 304, title: 'Fuochi e Razzi di Segnalazione', expiry: '2028-06-30', status: 'ok', daysLeft: 567, driveUrl: '', notes: 'Kit senza limiti dalla costa.' },
-                { id: 305, title: 'Carena & Antivegetativa Autolevigante', expiry: '2027-05-01', status: 'ok', daysLeft: 141, driveUrl: '', notes: 'Applicato International Micron 350 Blu Navy.' },
-                { id: 306, title: 'Licenza Esercizio RTF / VHF', expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Nominativo internazionale a bordo.' }
+                { id: 300, title: 'Licenza di Navigazione', expiry: 'Illimitata', periodicMonths: 0, lastChecked: null, driveUrl: '', notes: 'Immatricolazione unità da diporto S/Y GOOD GAME.' },
+                { id: 301, title: 'Certificato di Sicurezza (RINA)', expiry: '2027-04-15', periodicMonths: 0, lastChecked: null, driveUrl: '', notes: 'Visita periodica quinquennale regolare.' },
+                { id: 302, title: 'Polizza Corpi & RC Imbarcazione', expiry: '2027-01-20', periodicMonths: 0, lastChecked: null, driveUrl: '', notes: 'Rinnovo annuale Pantaenius in scadenza.' },
+                { id: 303, title: 'Revisione Zattera Autogonfiabile (8p)', expiry: '2026-12-28', periodicMonths: 0, lastChecked: null, driveUrl: '', notes: 'Consegnare al centro revisioni entro fine mese!' },
+                { id: 304, title: 'Controllo Periodico Estintori di Bordo', expiry: '2026-12-25', periodicMonths: 6, lastChecked: '2026-06-25', driveUrl: '', notes: 'Verifica manometro, polvere e sigilli ogni 6 mesi.' },
+                { id: 305, title: 'Controllo Giubbotti Salvagente Autogonfiabili', expiry: '2027-01-15', periodicMonths: 12, lastChecked: '2026-01-15', driveUrl: '', notes: 'Verifica bomboletta CO2, pastiglia idrostatica e luce.' },
+                { id: 306, title: 'Fuochi e Razzi di Segnalazione', expiry: '2028-06-30', periodicMonths: 0, lastChecked: null, driveUrl: '', notes: 'Kit senza limiti dalla costa.' },
+                { id: 307, title: 'Licenza Esercizio RTF / VHF', expiry: 'Illimitata', periodicMonths: 0, lastChecked: null, driveUrl: '', notes: 'Nominativo internazionale a bordo.' }
             ]
         };
 
         let appState = JSON.parse(localStorage.getItem('nauticalLogbookState')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
         appState.boatName = "S/Y GOOD GAME";
         appState.boatModel = "Solaris 64 RS";
+        if (!appState.specs) {
+            appState.specs = JSON.parse(JSON.stringify(DEFAULT_SPECS));
+        }
         let isSyncingNow = false;
 
         function saveState(markDirty = true) {
@@ -1167,12 +1405,13 @@ function doPost(e) {
             maintenance: { title: 'Manutenzioni & Attività', subtitle: 'Pianificazione interventi, lavori da eseguire e storico tecnico' },
             shopping: { title: 'Ricambi & Lista Acquisti', subtitle: 'Gestione materiali di consumo, ricambi motore e budget spesa' },
             documents: { title: 'Scadenze, Documenti & Sicurezza', subtitle: 'Monitoraggio certificati, revisioni e dotazioni obbligatorie' },
+            specs: { title: 'Scheda Tecnica & Matricole', subtitle: 'Specifiche costruttore, matricole motore/invertitore/elica, superfici veliche (m²) e impianti' },
             reports: { title: 'Report Tecnici & Esportazione PDF', subtitle: 'Generazione schede manutenzione e preventivi lista materiali' },
             sync: { title: 'Sincronizzazione Google Sheets & Offline', subtitle: 'Configurazione Web App Google Apps Script, backup CSV e stato offline' }
         };
 
         function switchTab(tabId) {
-            ['dashboard', 'logbook', 'maintenance', 'shopping', 'documents', 'reports', 'sync'].forEach(id => {
+            ['dashboard', 'logbook', 'maintenance', 'shopping', 'documents', 'specs', 'reports', 'sync'].forEach(id => {
                 const el = document.getElementById(`view-${id}`);
                 if (el) el.classList.add('hidden');
             });
@@ -1197,6 +1436,8 @@ function doPost(e) {
             } else if (tabId === 'reports') {
                 updateReportFilterOptions();
                 renderReportPreview();
+            } else if (tabId === 'specs') {
+                renderSpecsForm();
             } else if (tabId === 'sync') {
                 document.getElementById('gs-webapp-url').value = appState.googleScriptUrl || '';
             }
@@ -1386,12 +1627,105 @@ function doPost(e) {
             renderTasks();
             renderShopping();
             renderDocuments();
+            renderSpecsForm();
             if (!document.getElementById('view-reports').classList.contains('hidden')) {
                 renderReportPreview();
             }
             if (window.lucide) {
                 lucide.createIcons();
             }
+        }
+
+        // ==================== TECHNICAL SPECS & SERIAL NUMBERS ====================
+        const SPEC_FIELD_MAP = {
+            model: 'spec-model',
+            hin: 'spec-hin',
+            year: 'spec-year',
+            flag: 'spec-flag',
+            dimensions: 'spec-dimensions',
+            draftDisp: 'spec-draft-disp',
+            fuelCap: 'spec-fuel-cap',
+            waterCap: 'spec-water-cap',
+            engineModel: 'spec-engine-model',
+            engineSerial: 'spec-engine-serial',
+            gearboxModel: 'spec-gearbox-model',
+            gearboxSerial: 'spec-gearbox-serial',
+            propellerModel: 'spec-propeller-model',
+            propellerSerial: 'spec-propeller-serial',
+            engineConsumables: 'spec-engine-consumables',
+            mast: 'spec-mast',
+            rigDims: 'spec-rig-dims',
+            sailMain: 'spec-sail-main',
+            sailJib: 'spec-sail-jib',
+            sailCode0: 'spec-sail-code0',
+            sailGennaker: 'spec-sail-gennaker',
+            generator: 'spec-generator',
+            watermaker: 'spec-watermaker',
+            thrusters: 'spec-thrusters',
+            batteries: 'spec-batteries',
+            notes: 'spec-notes'
+        };
+
+        function renderSpecsForm() {
+            const specs = appState.specs || DEFAULT_SPECS;
+            Object.entries(SPEC_FIELD_MAP).forEach(([key, elId]) => {
+                const el = document.getElementById(elId);
+                if (el) el.value = specs[key] || '';
+            });
+        }
+
+        const techSpecsForm = document.getElementById('tech-specs-form');
+        if (techSpecsForm) {
+            techSpecsForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const updated = {};
+                Object.entries(SPEC_FIELD_MAP).forEach(([key, elId]) => {
+                    const el = document.getElementById(elId);
+                    updated[key] = el ? el.value.trim() : '';
+                });
+                appState.specs = updated;
+                saveState();
+                showToast('Scheda tecnica e matricole di S/Y GOOD GAME salvate!');
+            });
+        }
+
+        function copyTechSpecsForWhatsApp() {
+            const s = appState.specs || DEFAULT_SPECS;
+            const text = [
+                `⛵ *SCHEDA TECNICA S/Y GOOD GAME (${s.model})*`,
+                `────────────────────`,
+                `🆔 *Scafo (HIN):* ${s.hin} (${s.year})`,
+                `📏 *Dimensioni:* ${s.dimensions} | ${s.draftDisp}`,
+                `⛽ *Serbatoi:* Gasolio ${s.fuelCap} | Acqua ${s.waterCap}`,
+                ``,
+                `⚙️ *PROPULSIONE & MATRICOLE*`,
+                `• *Motore:* ${s.engineModel}`,
+                `• *Matricola Motore:* ${s.engineSerial}`,
+                `• *Invertitore:* ${s.gearboxModel} (Matr: ${s.gearboxSerial})`,
+                `• *Elica:* ${s.propellerModel} (Matr: ${s.propellerSerial})`,
+                `• *Filtri/Olio:* ${s.engineConsumables}`,
+                ``,
+                `🌬️ *ALBERATURA & PIANO VELICO (m²)*`,
+                `• *Albero:* ${s.mast} (${s.rigDims})`,
+                `• *Randa:* ${s.sailMain}`,
+                `• *Fiocco/Genoa:* ${s.sailJib}`,
+                `• *Code 0:* ${s.sailCode0}`,
+                `• *Gennaker/Trinchetta:* ${s.sailGennaker}`,
+                ``,
+                `⚡ *IMPIANTI AUSILIARI*`,
+                `• *Generatore:* ${s.generator}`,
+                `• *Dissalatore:* ${s.watermaker}`,
+                `• *Eliche manovra:* ${s.thrusters}`,
+                `• *Batterie:* ${s.batteries}`
+            ].join('\n');
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Scheda tecnica e matricole copiata! Pronta per meccanico o veleria.');
         }
 
         function renderKPIsAndBadges() {
@@ -1451,22 +1785,11 @@ function doPost(e) {
                     </div>
                 </div>
             `).join('');
-
-            const dashAlerts = document.getElementById('dash-alerts');
-            const alerts = appState.documents.filter(d => d.status !== 'ok');
-            dashAlerts.innerHTML = alerts.map(a => `
-                <div class="p-3 rounded-xl border ${a.status === 'urgent' ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between text-xs">
-                    <div>
-                        <div class="font-bold">${a.title}</div>
-                        <div class="opacity-80 mt-0.5">Scadenza: ${formatDateIT(a.expiry)} (${a.daysLeft} gg)</div>
-                    </div>
-                    <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${a.status === 'urgent' ? 'URGENTE' : 'IN SCADENZA'}</span>
-                </div>
-            `).join('');
         }
 
         function renderLogbook() {
             const tbody = document.getElementById('trips-table-body');
+            if (!tbody) return;
             tbody.innerHTML = appState.trips.map(tr => `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">${formatDateIT(tr.date)}</td>
@@ -1489,6 +1812,7 @@ function doPost(e) {
 
         function renderTasks() {
             const container = document.getElementById('tasks-container');
+            if (!container) return;
             const catFilter = document.getElementById('task-category-filter')?.value || 'ALL';
             let filtered = appState.tasks;
             if (appState.currentFilter === 'todo') {
@@ -1596,112 +1920,282 @@ function doPost(e) {
             }).join('');
         }
 
+        function computeDocumentMeta(doc) {
+            if (!doc.expiry || doc.expiry === 'Illimitata') {
+                return { status: 'ok', daysLeft: 9999 };
+            }
+            const parts = String(doc.expiry).split('-');
+            if (parts.length !== 3) {
+                return { status: 'ok', daysLeft: 9999 };
+            }
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const expDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            expDate.setHours(0, 0, 0, 0);
+            const diffDays = Math.round((expDate - today) / (1000 * 60 * 60 * 24));
+
+            let status = 'ok';
+            if (diffDays <= 20) {
+                status = 'urgent';
+            } else if (diffDays <= 60) {
+                status = 'warning';
+            }
+            return { status, daysLeft: diffDays };
+        }
+
+        function addMonthsToISO(isoDate, months) {
+            const base = isoDate && isoDate.includes('-') ? new Date(isoDate + 'T00:00:00') : new Date();
+            const d = new Date(base.getFullYear(), base.getMonth() + Number(months), base.getDate());
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
         function openDocModal(docId = null) {
             const modal = document.getElementById('doc-modal');
             const titleEl = document.getElementById('doc-modal-title');
             if (docId) {
                 const doc = appState.documents.find(d => d.id === docId);
                 if (!doc) return;
-                titleEl.textContent = 'Modifica Documento / Link Drive';
+                titleEl.textContent = 'Modifica Documento / Controllo';
                 document.getElementById('doc-edit-id').value = doc.id;
                 document.getElementById('doc-title-input').value = doc.title;
-                document.getElementById('doc-expiry-input').value = doc.expiry;
-                document.getElementById('doc-status-input').value = doc.status;
                 document.getElementById('doc-drive-url-input').value = doc.driveUrl || '';
                 document.getElementById('doc-notes-input').value = doc.notes || '';
+
+                if (doc.periodicMonths && doc.periodicMonths > 0) {
+                    document.getElementById('doc-type-input').value = 'periodic';
+                    document.getElementById('doc-period-months-input').value = doc.periodicMonths;
+                    document.getElementById('doc-next-check-input').value = doc.expiry && doc.expiry.includes('-') ? doc.expiry : addMonthsToISO(getTodayISO(), doc.periodicMonths);
+                } else if (doc.expiry === 'Illimitata') {
+                    document.getElementById('doc-type-input').value = 'unlimited';
+                } else {
+                    document.getElementById('doc-type-input').value = 'fixed';
+                    document.getElementById('doc-expiry-input').value = doc.expiry || getTodayISO();
+                }
             } else {
-                titleEl.textContent = 'Nuovo Documento di Bordo';
+                titleEl.textContent = 'Nuovo Documento / Controllo Periodico';
                 document.getElementById('doc-form').reset();
                 document.getElementById('doc-edit-id').value = '';
+                document.getElementById('doc-type-input').value = 'fixed';
+                document.getElementById('doc-expiry-input').value = addMonthsToISO(getTodayISO(), 12);
+                document.getElementById('doc-period-months-input').value = 12;
+                document.getElementById('doc-next-check-input').value = addMonthsToISO(getTodayISO(), 12);
             }
+            toggleDocTypeFields();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
+        function toggleDocTypeFields() {
+            const type = document.getElementById('doc-type-input').value;
+            const fixedWrap = document.getElementById('doc-fixed-date-wrap');
+            const periodicWrap = document.getElementById('doc-periodic-wrap');
+            fixedWrap.classList.add('hidden');
+            periodicWrap.classList.add('hidden');
+            periodicWrap.classList.remove('grid');
+
+            if (type === 'fixed') {
+                fixedWrap.classList.remove('hidden');
+            } else if (type === 'periodic') {
+                periodicWrap.classList.remove('hidden');
+                periodicWrap.classList.add('grid');
+            }
+        }
+
         function closeDocModal() {
             const modal = document.getElementById('doc-modal');
+            if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        document.getElementById('doc-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const editId = document.getElementById('doc-edit-id').value;
-            const title = document.getElementById('doc-title-input').value.trim();
-            const expiry = document.getElementById('doc-expiry-input').value.trim();
-            const status = document.getElementById('doc-status-input').value;
-            const driveUrl = document.getElementById('doc-drive-url-input').value.trim();
-            const notes = document.getElementById('doc-notes-input').value.trim();
+        let pendingDeleteDocId = null;
 
-            let daysLeft = 999;
-            if (expiry && expiry !== 'Illimitata' && expiry.includes('-')) {
-                const diffMs = new Date(expiry) - new Date();
-                daysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-            }
+        function openDeleteDocModal(docId) {
+            const doc = appState.documents.find(d => d.id === docId);
+            if (!doc) return;
+            pendingDeleteDocId = docId;
+            document.getElementById('delete-doc-name').textContent = doc.title;
+            const modal = document.getElementById('delete-doc-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
 
-            if (editId) {
-                const doc = appState.documents.find(d => d.id === Number(editId));
-                if (doc) {
-                    doc.title = title;
-                    doc.expiry = expiry;
-                    doc.status = status;
-                    doc.daysLeft = daysLeft;
-                    doc.driveUrl = driveUrl;
-                    doc.notes = notes;
-                }
-                showToast('Documento aggiornato!');
-            } else {
-                appState.documents.unshift({
-                    id: Date.now(),
-                    title,
-                    expiry,
-                    status,
-                    daysLeft,
-                    driveUrl,
-                    notes
-                });
-                showToast('Nuovo documento aggiunto!');
-            }
-            closeDocModal();
+        function closeDeleteDocModal() {
+            pendingDeleteDocId = null;
+            const modal = document.getElementById('delete-doc-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteDocument() {
+            if (!pendingDeleteDocId) return;
+            appState.documents = appState.documents.filter(d => d.id !== pendingDeleteDocId);
+            closeDeleteDocModal();
             saveState();
-        });
+            showToast('Voce rimossa da Scadenze & Dotazioni.', 'info');
+        }
+
+        function markPeriodicCheckDone(docId) {
+            const doc = appState.documents.find(d => d.id === docId);
+            if (!doc || !doc.periodicMonths) return;
+            const today = getTodayISO();
+            const nextDate = addMonthsToISO(today, doc.periodicMonths);
+            doc.lastChecked = today;
+            doc.expiry = nextDate;
+
+            // Registra automaticamente l'avvenuto controllo nello storico manutenzioni
+            appState.tasks.unshift({
+                id: Date.now(),
+                title: `Controllo periodico eseguito: ${doc.title} (Prossimo: ${formatDateIT(nextDate)})`,
+                category: 'Sicurezza',
+                priority: 'Media',
+                status: 'done',
+                createdDate: today,
+                completedDate: today,
+                completedHours: appState.engineHours
+            });
+
+            saveState();
+            showToast(`Controllo confermato! Prossima scadenza impostata al ${formatDateIT(nextDate)}.`);
+        }
+
+        const docFormEl = document.getElementById('doc-form');
+        if (docFormEl) {
+            docFormEl.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const editId = document.getElementById('doc-edit-id').value;
+                const title = document.getElementById('doc-title-input').value.trim();
+                const docType = document.getElementById('doc-type-input').value;
+                const driveUrl = document.getElementById('doc-drive-url-input').value.trim();
+                const notes = document.getElementById('doc-notes-input').value.trim();
+
+                let expiry = 'Illimitata';
+                let periodicMonths = 0;
+
+                if (docType === 'fixed') {
+                    expiry = document.getElementById('doc-expiry-input').value || getTodayISO();
+                } else if (docType === 'periodic') {
+                    periodicMonths = Math.max(1, parseInt(document.getElementById('doc-period-months-input').value) || 12);
+                    expiry = document.getElementById('doc-next-check-input').value || addMonthsToISO(getTodayISO(), periodicMonths);
+                }
+
+                if (editId) {
+                    const doc = appState.documents.find(d => d.id === Number(editId));
+                    if (doc) {
+                        doc.title = title;
+                        doc.expiry = expiry;
+                        doc.periodicMonths = periodicMonths;
+                        doc.driveUrl = driveUrl;
+                        doc.notes = notes;
+                    }
+                    showToast('Documento / controllo aggiornato!');
+                } else {
+                    appState.documents.unshift({
+                        id: Date.now(),
+                        title,
+                        expiry,
+                        periodicMonths,
+                        lastChecked: periodicMonths > 0 ? getTodayISO() : null,
+                        driveUrl,
+                        notes
+                    });
+                    showToast('Nuova voce aggiunta in Scadenze & Dotazioni!');
+                }
+                closeDocModal();
+                saveState();
+            });
+        }
 
         function renderDocuments() {
             const container = document.getElementById('documents-container');
-            container.innerHTML = appState.documents.map(doc => {
+            if (!container) return;
+
+            // Aggiorna anche il pallino di avviso nel menu e gli alert in Dashboard
+            const computedDocs = appState.documents.map(doc => ({
+                ...doc,
+                ...computeDocumentMeta(doc)
+            }));
+
+            const hasUrgentOrWarning = computedDocs.some(d => d.status !== 'ok');
+            const dotEl = document.getElementById('badge-docs-dot');
+            if (dotEl) {
+                dotEl.className = hasUrgentOrWarning ? 'w-2 h-2 rounded-full bg-coral-500' : 'w-2 h-2 rounded-full bg-emerald-400';
+            }
+
+            const dashAlerts = document.getElementById('dash-alerts');
+            if (dashAlerts) {
+                const alerts = computedDocs.filter(d => d.status !== 'ok');
+                dashAlerts.innerHTML = alerts.length ? alerts.map(a => `
+                    <div class="p-3 rounded-xl border ${a.status === 'urgent' ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between text-xs">
+                        <div>
+                            <div class="font-bold">${a.title}</div>
+                            <div class="opacity-80 mt-0.5">${a.daysLeft < 0 ? `Scaduto da ${Math.abs(a.daysLeft)} gg` : `Scadenza: ${formatDateIT(a.expiry)} (${a.daysLeft} gg)`}</div>
+                        </div>
+                        <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${a.daysLeft < 0 ? 'SCADUTO' : a.status === 'urgent' ? 'URGENTE' : 'IN SCADENZA'}</span>
+                    </div>
+                `).join('') : '<p class="text-xs text-slate-400">Tutti i documenti e i controlli periodici sono in regola.</p>';
+            }
+
+            container.innerHTML = computedDocs.map(doc => {
+                const isExpired = doc.daysLeft < 0;
                 const badgeMap = {
                     ok: { label: 'Valido', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'check-circle-2' },
                     warning: { label: 'In Scadenza', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'alert-triangle' },
-                    urgent: { label: 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', icon: 'alert-octagon' }
+                    urgent: { label: isExpired ? 'Scaduto' : 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', icon: 'alert-octagon' }
                 };
                 const st = badgeMap[doc.status] || badgeMap.ok;
                 const hasLink = doc.driveUrl && doc.driveUrl.trim().length > 0;
+                const isPeriodic = doc.periodicMonths && doc.periodicMonths > 0;
+
+                let remainingLabel = 'Nessun rinnovo';
+                if (doc.expiry !== 'Illimitata') {
+                    if (doc.daysLeft < 0) remainingLabel = `Scaduto da ${Math.abs(doc.daysLeft)} gg`;
+                    else if (doc.daysLeft === 0) remainingLabel = 'Scade oggi!';
+                    else remainingLabel = `Rimanenti: ${doc.daysLeft} gg`;
+                }
+
                 return `
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-3">
+                    <div class="bg-white rounded-2xl border ${doc.status === 'urgent' ? 'border-coral-200' : 'border-slate-200/80'} p-5 shadow-sm flex flex-col justify-between gap-3">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-2">
-                                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
-                                    <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i> ${st.label}
-                                </span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
+                                        <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i> ${st.label}
+                                    </span>
+                                    ${isPeriodic ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">Ogni ${doc.periodicMonths} mesi</span>` : ''}
+                                </div>
                                 <span class="text-xs font-mono font-semibold text-slate-500">${doc.expiry === 'Illimitata' ? 'Illimitata' : formatDateIT(doc.expiry)}</span>
                             </div>
                             <h4 class="font-bold text-navy-900 text-base">${doc.title}</h4>
                             <p class="text-xs text-slate-500 mt-1">${doc.notes}</p>
+                            ${isPeriodic && doc.lastChecked ? `<p class="text-[11px] text-slate-400 mt-1.5">Ultimo controllo effettuato: <strong>${formatDateIT(doc.lastChecked)}</strong></p>` : ''}
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                            <span class="text-slate-400 truncate">${doc.daysLeft < 900 ? `Rimanenti: ${doc.daysLeft} gg` : 'Nessun rinnovo'}</span>
+                            <span class="${doc.status === 'urgent' ? 'text-coral-600 font-semibold' : 'text-slate-400'} truncate">${remainingLabel}</span>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                ${hasLink ? `
-                                    <a href="${doc.driveUrl}" target="_blank" rel="noopener noreferrer" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 transition shadow-sm">
-                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Apri PDF Drive
-                                    </a>
-                                ` : `
-                                    <button onclick="openDocModal(${doc.id})" class="bg-slate-100 hover:bg-ocean-50 text-slate-600 hover:text-ocean-700 font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition">
-                                        <i data-lucide="link" class="w-3.5 h-3.5"></i> Allega Drive
+                                ${isPeriodic ? `
+                                    <button onclick="markPeriodicCheckDone(${doc.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition shadow-sm" title="Conferma controllo e rinvia di ${doc.periodicMonths} mesi">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Controllato
                                     </button>
-                                `}
-                                <button onclick="openDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica documento">
+                                ` : ''}
+                                ${hasLink ? `
+                                    <a href="${doc.driveUrl}" target="_blank" rel="noopener noreferrer" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition shadow-sm" title="Apri documento PDF su Google Drive">
+                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> PDF
+                                    </a>
+                                ` : (!isPeriodic ? `
+                                    <button onclick="openDocModal(${doc.id})" class="bg-slate-100 hover:bg-ocean-50 text-slate-600 hover:text-ocean-700 font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition">
+                                        <i data-lucide="link" class="w-3.5 h-3.5"></i> Drive
+                                    </button>
+                                ` : '')}
+                                <button onclick="openDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="openDeleteDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Rimuovi voce">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
                         </div>
@@ -1719,8 +2213,10 @@ function doPost(e) {
         }
 
         function updateReportFilterOptions() {
-            const type = document.getElementById('report-type').value;
+            const typeEl = document.getElementById('report-type');
             const statusSelect = document.getElementById('report-status');
+            if (!typeEl || !statusSelect) return;
+            const type = typeEl.value;
             if (type === 'maintenance') {
                 statusSelect.innerHTML = `
                     <option value="ALL">Tutti i lavori (Da fare + Fatti)</option>
@@ -2036,7 +2532,8 @@ function doPost(e) {
                         trips: appState.trips,
                         tasks: appState.tasks,
                         shopping: appState.shopping,
-                        documents: appState.documents
+                        documents: appState.documents,
+                        specs: appState.specs
                     })
                 });
 
