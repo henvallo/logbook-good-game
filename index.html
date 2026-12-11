@@ -1732,9 +1732,10 @@ function doPost(e) {
             btn.disabled = loading;
             if (loading) {
                 iconWrap.classList.add('animate-spin');
-                label.textContent = 'Invio in corso...';
+                label.textContent = 'Sincronizzazione...';
             } else {
                 iconWrap.classList.remove('animate-spin');
+                iconWrap.querySelectorAll('svg, i').forEach(el => el.classList.remove('animate-spin'));
                 label.textContent = 'Sincronizza Google Sheets';
             }
         }
@@ -1780,51 +1781,70 @@ function doPost(e) {
 
         window.addEventListener('online', () => {
             renderSyncStatus();
-            showToast('Connessione internet ripristinata! Puoi sincronizzare con Google Sheets.', 'info');
+            showToast('Connessione internet ripristinata! Sincronizzazione automatica avviata.', 'info');
+            if (appState.googleScriptUrl && !appState.googleScriptUrl.endsWith('/dev')) {
+                syncWithGoogleSheets(true);
+            }
         });
+
         window.addEventListener('offline', () => {
             renderSyncStatus();
-            showToast('Sei offline: i dati continuano a salvarsi sul dispositivo.', 'warning');
+            showToast('Modalità Offline attiva: le modifiche vengono salvate sul dispositivo.', 'warning');
         });
 
         document.getElementById('gs-config-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            const rawUrl = document.getElementById('gs-webapp-url').value.trim();
-            if (rawUrl && rawUrl.endsWith('/dev')) {
-                showToast('Attenzione: hai incollato l’URL /dev. Usa "Nuovo deployment" e copia l’URL che finisce con /exec.', 'warning');
+            const urlVal = document.getElementById('gs-webapp-url').value.trim();
+            if (urlVal && urlVal.endsWith('/dev')) {
+                showToast('Attenzione: hai inserito un URL di test (/dev). Usa l’URL pubblicato che termina con /exec.', 'warning');
                 return;
             }
-            appState.googleScriptUrl = rawUrl;
+            appState.googleScriptUrl = urlVal;
             saveState(false);
-            showToast('URL Web App Google Sheets salvato!');
+            showToast(urlVal ? 'Collegamento a Google Sheets salvato!' : 'URL Google Sheets rimosso.', 'success');
+            if (urlVal && navigator.onLine) {
+                syncWithGoogleSheets(false);
+            }
         });
 
-        async function syncWithGoogleSheets() {
+        async function syncWithGoogleSheets(isAuto = false) {
             if (isSyncingNow) return;
 
             if (!navigator.onLine) {
-                showToast('Nessuna connessione internet. I dati restano al sicuro in locale.', 'warning');
+                if (!isAuto) showToast('Nessuna connessione internet. I dati restano al sicuro in locale.', 'warning');
                 return;
             }
             if (!appState.googleScriptUrl) {
-                switchTab('sync');
-                showToast('Inserisci prima l’URL della Web App di Google Apps Script.', 'info');
+                if (!isAuto) {
+                    switchTab('sync');
+                    showToast('Inserisci prima l’URL della Web App di Google Apps Script.', 'info');
+                }
                 return;
             }
             if (appState.googleScriptUrl.endsWith('/dev')) {
-                switchTab('sync');
-                showToast('URL non valido (/dev): pubblica l’App Web e usa l’URL che termina con /exec.', 'warning');
+                if (!isAuto) {
+                    switchTab('sync');
+                    showToast('URL non valido (/dev): pubblica l’App Web e usa l’URL che termina con /exec.', 'warning');
+                }
                 return;
             }
 
             setSyncLoadingState(true);
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 10000);
+            let timeoutTimer;
+
+            const timeoutPromise = new Promise((_, reject) => {
+                timeoutTimer = setTimeout(() => {
+                    try { controller.abort(); } catch (_) {}
+                    reject(new Error('TIMEOUT'));
+                }, 8000);
+            });
 
             try {
-                await fetch(appState.googleScriptUrl, {
+                const fetchPromise = fetch(appState.googleScriptUrl, {
                     method: 'POST',
                     mode: 'no-cors',
+                    cache: 'no-store',
                     signal: controller.signal,
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
@@ -1835,19 +1855,25 @@ function doPost(e) {
                     })
                 });
 
+                await Promise.race([fetchPromise, timeoutPromise]);
+
                 const now = new Date();
                 appState.lastSyncTime = `${now.toLocaleDateString('it-IT')} ${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
                 appState.pendingSyncCount = 0;
                 saveState(false);
-                showToast('Dati inviati con successo al tuo Foglio Google!');
+                if (!isAuto) {
+                    showToast('Dati inviati con successo al tuo Foglio Google!');
+                }
             } catch (err) {
-                if (err.name === 'AbortError') {
-                    showToast('Tempo scaduto (10s). Controlla che l’App Web su Google sia pubblicata con accesso "Chiunque".', 'warning');
-                } else {
-                    showToast('Errore di rete durante la sincronizzazione. Verifica l’URL dello script.', 'warning');
+                if (!isAuto) {
+                    if (err && err.message === 'TIMEOUT') {
+                        showToast('Tempo scaduto (8s). Verifica l’URL /exec e i permessi "Chiunque" su Google Apps Script.', 'warning');
+                    } else {
+                        showToast('Errore di rete durante la sincronizzazione. Verifica l’URL dello script.', 'warning');
+                    }
                 }
             } finally {
-                clearTimeout(timeoutId);
+                clearTimeout(timeoutTimer);
                 setSyncLoadingState(false);
             }
         }
@@ -1963,6 +1989,11 @@ function doPost(e) {
         window.addEventListener('DOMContentLoaded', () => {
             updateReportFilterOptions();
             renderAll();
+
+            // Avvio automatico sincronizzazione all'apertura se online e URL configurato
+            if (navigator.onLine && appState.googleScriptUrl && !appState.googleScriptUrl.endsWith('/dev')) {
+                syncWithGoogleSheets(true);
+            }
 
             // Registrazione Service Worker per funzionamento 100% offline (modalità aereo / alto mare)
             if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
