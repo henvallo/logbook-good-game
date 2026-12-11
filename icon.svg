@@ -1,42 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="seaBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f2942" />
-      <stop offset="100%" stop-color="#061121" />
-    </linearGradient>
-    <linearGradient id="mainSail" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#e0f2fe" />
-    </linearGradient>
-    <linearGradient id="jibSail" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="100%" stop-color="#0284c7" />
-    </linearGradient>
-  </defs>
-
-  <!-- Sfondo arrotondato stile App Icon -->
-  <rect width="512" height="512" rx="112" fill="url(#seaBg)" />
-
-  <!-- Anello bussola decorativo -->
-  <circle cx="256" cy="242" r="184" fill="none" stroke="#1d4a75" stroke-width="4" stroke-dasharray="10 10" />
-
-  <!-- Albero -->
-  <line x1="264" y1="86" x2="264" y2="338" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
-
-  <!-- Randa (Main Sail) -->
-  <path d="M 274 96 C 335 165, 368 245, 376 320 L 274 320 Z" fill="url(#mainSail)" />
-
-  <!-- Fiocco / Genoa (Jib Sail) -->
-  <path d="M 254 114 C 195 190, 155 255, 132 320 L 254 320 Z" fill="url(#jibSail)" />
-
-  <!-- Scafo Solaris 64 RS -->
-  <path d="M 104 334 L 408 334 C 394 362, 364 374, 320 374 L 168 374 C 134 374, 114 358, 104 334 Z" fill="#ffffff" />
-  <!-- Linea di galleggiamento azzurra -->
-  <path d="M 116 352 L 396 352" stroke="#0284c7" stroke-width="5" stroke-linecap="round" />
-
-  <!-- Onde stilizzate -->
-  <path d="M 124 398 Q 168 386, 212 398 T 300 398 T 388 398" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" />
-
-  <!-- Sigla Barca -->
-  <text x="256" y="452" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="800" letter-spacing="4" fill="#38bdf8" text-anchor="middle">GOOD GAME</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="26" fill="#0f1e2e" />
+  <path d="M67 22 L90 86 L67 86 Z" fill="#0f1e2e" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" />
+  <path d="M67 44 L80 42 M67 62 L85 60 M67 78 L88 76" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+  <path d="M64 20 C34 36 28 72 42 94 L66 90 C70 66 68 40 64 20 Z" fill="#ffffff" stroke="#0f1e2e" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M48 47 C45 43 39 45 39 51 C39 56 48 63 48 63 C48 63 57 56 57 51 C57 45 51 43 48 47 Z" fill="#d62828" stroke="#0f1e2e" stroke-width="2" />
+  <path d="M48 41v-3M42 42l-2-2M54 42l2-2M37 47l-3-1M59 47l3-1" stroke="#0f1e2e" stroke-width="2" stroke-linecap="round" />
+  <path d="M40 78 L42 68 L37 61 M42 68 L47 62 M42 74 L38 82 M42 74 L46 82" fill="none" stroke="#0f1e2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="41" cy="63" r="2.3" fill="#0f1e2e" />
+  <path d="M56 77 L54 67 L49 62 M54 67 L59 60 M54 73 L50 81 M54 73 L58 81" fill="none" stroke="#0f1e2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="55" cy="62" r="2.3" fill="#0f1e2e" />
+  <path d="M52 94 L94 94 L89 101 L44 101 Z" fill="#0f1e2e" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M16 105 Q38 99 60 105 T104 105" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
 </svg>
