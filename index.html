@@ -512,10 +512,10 @@
                             <div id="task-periodic-wrap" class="hidden lg:col-span-10 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-ocean-50/70 p-3.5 rounded-xl border border-ocean-200/70">
                                 <div>
                                     <label class="block text-xs font-semibold text-ocean-900 mb-1">Ripeti controllo ogni (giorni)</label>
-                                    <input type="number" id="task-periodic-days" min="1" max="730" value="15" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <input type="number" id="task-periodic-days" min="1" max="730" value="15" oninput="updateTaskNextDueAuto()" onchange="updateTaskNextDueAuto()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-ocean-900 mb-1">Data Prossimo Controllo</label>
+                                    <label class="block text-xs font-semibold text-ocean-900 mb-1">Data Prossimo Controllo (calcolata in automatico)</label>
                                     <input type="date" id="task-next-due" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
                                 </div>
                             </div>
@@ -601,7 +601,7 @@
                             <div id="edit-task-periodic-fields" class="hidden grid-cols-2 gap-3 bg-ocean-50/70 p-3 rounded-xl border border-ocean-200">
                                 <div>
                                     <label class="block text-xs font-semibold text-ocean-900 mb-1">Periodicità (giorni)</label>
-                                    <input type="number" id="edit-task-periodic-days" min="1" max="730" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <input type="number" id="edit-task-periodic-days" min="1" max="730" oninput="updateEditTaskNextDueAuto()" onchange="updateEditTaskNextDueAuto()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-ocean-900 mb-1">Prossimo Controllo</label>
@@ -1747,16 +1747,32 @@ function doPost(e) {
         }
 
         // ==================== MAINTENANCE TASKS LOGIC (SINGLE & PERIODIC) ====================
+        function updateTaskNextDueAuto() {
+            const daysInput = document.getElementById('task-periodic-days');
+            const nextDueInput = document.getElementById('task-next-due');
+            if (!daysInput || !nextDueInput) return;
+            const days = parseInt(daysInput.value, 10);
+            if (!isNaN(days) && days > 0) {
+                nextDueInput.value = addDaysISO(getTodayISO(), days);
+            }
+        }
+
+        function updateEditTaskNextDueAuto() {
+            const daysInput = document.getElementById('edit-task-periodic-days');
+            const nextDueInput = document.getElementById('edit-task-next-due');
+            if (!daysInput || !nextDueInput) return;
+            const days = parseInt(daysInput.value, 10);
+            if (!isNaN(days) && days > 0) {
+                nextDueInput.value = addDaysISO(getTodayISO(), days);
+            }
+        }
+
         function toggleTaskPeriodicFields() {
             const mode = document.getElementById('task-mode').value;
             const periodicWrap = document.getElementById('task-periodic-wrap');
             if (mode === 'periodic') {
                 periodicWrap.classList.remove('hidden');
-                const nextDueInput = document.getElementById('task-next-due');
-                if (nextDueInput && !nextDueInput.value) {
-                    const days = parseInt(document.getElementById('task-periodic-days').value) || 15;
-                    nextDueInput.value = addDaysISO(getTodayISO(), days);
-                }
+                updateTaskNextDueAuto();
             } else {
                 periodicWrap.classList.add('hidden');
             }
