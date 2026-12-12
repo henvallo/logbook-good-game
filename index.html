@@ -276,9 +276,15 @@
             </nav>
 
             <!-- Footer Info -->
-            <div class="p-4 border-t border-navy-800 text-xs text-slate-400 flex items-center justify-between">
-                <span>Sync Automatico</span>
-                <span class="text-sky-400 font-semibold">S/Y GOOD GAME</span>
+            <div class="p-4 border-t border-navy-800 text-xs text-slate-400 flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                    <span>Sync Automatico</span>
+                    <span class="text-sky-400 font-semibold">S/Y GOOD GAME</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400/90 pt-1 border-t border-navy-800/70">
+                    <span>Versione Software</span>
+                    <span id="app-version-sidebar" class="font-mono font-semibold text-emerald-400">v2.3.0 • 12/12/2026</span>
+                </div>
             </div>
         </aside>
 
@@ -322,7 +328,7 @@
                     </div>
                     <div>
                         <h1 class="font-bold text-base leading-none">S/Y GOOD GAME</h1>
-                        <span class="text-[11px] text-sky-300">Solaris 64 RS</span>
+                        <span class="text-[11px] text-sky-300">Solaris 64 RS • <span id="app-version-mobile" class="font-mono text-emerald-300">v2.3.0 (12/12/26)</span></span>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -982,6 +988,14 @@
                                     <span id="gs-connection-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Non configurato</span>
                                 </div>
 
+                                <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                                    <span class="text-slate-600 font-medium flex items-center gap-1.5">
+                                        <i data-lucide="info" class="w-4 h-4 text-ocean-600"></i>
+                                        Versione Software Installata su questo dispositivo:
+                                    </span>
+                                    <span id="app-version-sync" class="font-mono font-bold text-navy-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200">v2.3.0 — 12/12/2026</span>
+                                </div>
+
                                 <form id="gs-config-form" class="space-y-4">
                                     <div>
                                         <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">URL Web App Google Apps Script (deve terminare con /exec)</label>
@@ -1172,6 +1186,9 @@ function doPost(e) {
     </nav>
 
     <script>
+        const APP_VERSION = "v2.3.0";
+        const APP_BUILD_DATE = "12/12/2026";
+
         // ==================== DEFAULT TECHNICAL SPECS ====================
         const DEFAULT_TECH_SPECS = [
             { id: 501, group: 'Identità Scafo & Cantiere', label: 'Imbarcazione & Cantiere', value: 'S/Y GOOD GAME — Solaris 64 RS', notes: 'Design Javier Soto Acebal • Solaris Yachts' },
@@ -2907,6 +2924,13 @@ function doPost(e) {
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            const vSidebar = document.getElementById('app-version-sidebar');
+            const vMobile = document.getElementById('app-version-mobile');
+            const vSync = document.getElementById('app-version-sync');
+            if (vSidebar) vSidebar.textContent = `${APP_VERSION} • ${APP_BUILD_DATE}`;
+            if (vMobile) vMobile.textContent = `${APP_VERSION} (${APP_BUILD_DATE.slice(0, 6)}${APP_BUILD_DATE.slice(-2)})`;
+            if (vSync) vSync.textContent = `${APP_VERSION} — ${APP_BUILD_DATE}`;
+
             updateReportFilterOptions();
             renderAll();
 
