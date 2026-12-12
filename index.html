@@ -784,12 +784,15 @@
                             <input type="hidden" id="doc-edit-id">
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nome Documento / Dotazione</label>
-                                <input type="text" id="doc-title-input" placeholder="Es. Licenza di Navigazione" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                <input type="text" id="doc-title-input" placeholder="Es. Licenza di Navigazione o Controllo Estintori" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
                             </div>
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Scadenza (o Illimitata)</label>
-                                    <input type="text" id="doc-expiry-input" placeholder="2027-05-30 o Illimitata" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tipologia Scadenza</label>
+                                    <select id="doc-periodic-toggle" onchange="toggleDocPeriodicFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                        <option value="fixed">📅 Data Fissa / Illimitata</option>
+                                        <option value="periodic">🔄 Controllo Periodico</option>
+                                    </select>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Stato</label>
@@ -799,6 +802,22 @@
                                         <option value="urgent">🔴 Scadenza Imminente</option>
                                     </select>
                                 </div>
+                            </div>
+                            <div id="doc-periodic-days-wrap" class="hidden bg-sky-50/80 p-3 rounded-xl border border-sky-200">
+                                <label class="block text-xs font-semibold text-sky-900 mb-1">Ripeti controllo / revisione ogni (giorni)</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" min="1" value="30" id="doc-periodic-days-input" oninput="autoCalculateDocExpiry()" class="w-full rounded-xl border border-sky-300 px-3 py-2 text-sm font-semibold bg-white text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <div class="flex gap-1 shrink-0">
+                                        <button type="button" onclick="setDocPeriodicDays(30)" class="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">30g</button>
+                                        <button type="button" onclick="setDocPeriodicDays(90)" class="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">90g</button>
+                                        <button type="button" onclick="setDocPeriodicDays(180)" class="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">6m</button>
+                                        <button type="button" onclick="setDocPeriodicDays(365)" class="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">1a</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label id="doc-expiry-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Scadenza (AAAA-MM-GG o Illimitata)</label>
+                                <input type="text" id="doc-expiry-input" placeholder="2027-05-30 o Illimitata" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Link Google Drive (PDF / Scansione)</label>
@@ -1139,8 +1158,8 @@ function doPost(e) {
   writeSheet('Ricambi_Acquisti', ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'],
     (payload.shopping || []).map(s => [s.id, s.name, s.code, s.category || 'Motore', s.supplier || '', s.qty, s.price, s.qty * s.price, s.status]));
 
-  writeSheet('Scadenze', ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Link_Drive', 'Note'],
-    (payload.documents || []).map(d => [d.title, d.expiry, d.status, d.driveUrl || '', d.notes]));
+  writeSheet('Scadenze', ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Periodicita_Giorni', 'Ultimo_Controllo', 'Link_Drive', 'Note'],
+    (payload.documents || []).map(d => [d.title, d.expiry, d.status, d.periodicDays || '', d.lastCheckedDate || '', d.driveUrl || '', d.notes]));
 
   writeSheet('Scheda_Tecnica', ['Categoria', 'Voce', 'Valore_Matricola', 'Note'],
     (payload.techSpecs || []).map(sp => [sp.group, sp.label, sp.value, sp.notes || '']));
@@ -1210,7 +1229,7 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.3.3";
+        const APP_VERSION = "v2.3.4";
         const APP_BUILD_DATE = "12/12/2026";
 
         // ==================== DEFAULT TECHNICAL SPECS ====================
@@ -2116,7 +2135,7 @@ function doPost(e) {
                 return `
                     <tr class="hover:bg-slate-50 transition ${item.status !== 'to_buy' ? 'bg-slate-50/40 opacity-75' : ''}">
                         <td class="py-3.5 px-4">
-                            <div class="font-bold text-navy-900 ${item.status === 'installed' ? 'line-through text-slate-500' : ''}">${item.name}</div>
+                            <div class="font-bold text-navy-900">${item.name}</div>
                             <div class="text-xs text-slate-500 font-mono">${item.code} • <span class="font-sans">${item.supplier || '-'}</span></div>
                         </td>
                         <td class="py-3.5 px-4">
@@ -2146,17 +2165,14 @@ function doPost(e) {
             }).join('');
         }
 
-        // ==================== DOCUMENTS & EXPIRATIONS LOGIC ====================
         function getDocumentComputedInfo(doc) {
-            const exp = String(doc.expiry || '').trim();
-            if (!exp || exp.toLowerCase() === 'illimitata' || !exp.includes('-')) {
+            if (!doc || !doc.expiry || doc.expiry === 'Illimitata' || !String(doc.expiry).includes('-')) {
                 return {
                     daysLeft: 999,
-                    effectiveStatus: doc.status && doc.status !== 'ok' ? doc.status : 'ok'
+                    effectiveStatus: doc?.status || 'ok'
                 };
             }
-            const cleanDate = exp.split('T')[0];
-            const daysLeft = getDaysDiffFromToday(cleanDate);
+            const daysLeft = getDaysDiffFromToday(String(doc.expiry).split('T')[0]);
             let effectiveStatus = 'ok';
             if (daysLeft < 0) {
                 effectiveStatus = 'expired';
@@ -2164,10 +2180,47 @@ function doPost(e) {
                 effectiveStatus = 'urgent';
             } else if (daysLeft <= 60) {
                 effectiveStatus = 'warning';
-            } else if (doc.status === 'urgent' || doc.status === 'warning') {
-                effectiveStatus = doc.status;
             }
             return { daysLeft, effectiveStatus };
+        }
+
+        function toggleDocPeriodicFields() {
+            const isPeriodic = document.getElementById('doc-periodic-toggle').value === 'periodic';
+            document.getElementById('doc-periodic-days-wrap').classList.toggle('hidden', !isPeriodic);
+            document.getElementById('doc-expiry-label').textContent = isPeriodic
+                ? 'Data Prossimo Controllo (calcolata automaticamente)'
+                : 'Scadenza (AAAA-MM-GG o Illimitata)';
+            if (isPeriodic) {
+                autoCalculateDocExpiry();
+            }
+        }
+
+        function setDocPeriodicDays(days) {
+            const input = document.getElementById('doc-periodic-days-input');
+            if (!input) return;
+            input.value = days;
+            autoCalculateDocExpiry();
+        }
+
+        function autoCalculateDocExpiry() {
+            const days = parseInt(document.getElementById('doc-periodic-days-input').value, 10);
+            const expiryInput = document.getElementById('doc-expiry-input');
+            if (!isNaN(days) && days > 0 && expiryInput) {
+                expiryInput.value = addDaysToISO(getTodayISO(), days);
+            }
+        }
+
+        function confirmDocumentPeriodicCheck(docId) {
+            const doc = appState.documents.find(d => d.id === docId);
+            if (!doc) return;
+            const today = getTodayISO();
+            const days = parseInt(doc.periodicDays, 10) || 30;
+            doc.lastCheckedDate = today;
+            doc.expiry = addDaysToISO(today, days);
+            doc.status = 'ok';
+            doc.daysLeft = days;
+            saveState();
+            showToast(`Controllo "${doc.title}" confermato! Prossima scadenza il ${formatDateIT(doc.expiry)}.`);
         }
 
         function openDocModal(docId = null) {
@@ -2177,17 +2230,28 @@ function doPost(e) {
             if (docId) {
                 const doc = appState.documents.find(d => d.id === docId);
                 if (!doc) return;
-                titleEl.textContent = 'Modifica Documento / Link Drive';
+                titleEl.textContent = 'Modifica Documento / Controllo';
                 document.getElementById('doc-edit-id').value = doc.id;
                 document.getElementById('doc-title-input').value = doc.title;
+                const isPeriodic = Boolean(doc.periodicDays && Number(doc.periodicDays) > 0);
+                document.getElementById('doc-periodic-toggle').value = isPeriodic ? 'periodic' : 'fixed';
+                document.getElementById('doc-periodic-days-input').value = doc.periodicDays || 30;
+                document.getElementById('doc-periodic-days-wrap').classList.toggle('hidden', !isPeriodic);
+                document.getElementById('doc-expiry-label').textContent = isPeriodic
+                    ? 'Data Prossimo Controllo (calcolata automaticamente)'
+                    : 'Scadenza (AAAA-MM-GG o Illimitata)';
                 document.getElementById('doc-expiry-input').value = doc.expiry;
                 document.getElementById('doc-status-input').value = doc.status;
                 document.getElementById('doc-drive-url-input').value = doc.driveUrl || '';
                 document.getElementById('doc-notes-input').value = doc.notes || '';
             } else {
-                titleEl.textContent = 'Nuovo Documento di Bordo';
+                titleEl.textContent = 'Nuovo Documento / Controllo Periodico';
                 document.getElementById('doc-form').reset();
                 document.getElementById('doc-edit-id').value = '';
+                document.getElementById('doc-periodic-toggle').value = 'fixed';
+                document.getElementById('doc-periodic-days-input').value = 30;
+                document.getElementById('doc-periodic-days-wrap').classList.add('hidden');
+                document.getElementById('doc-expiry-label').textContent = 'Scadenza (AAAA-MM-GG o Illimitata)';
             }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -2204,7 +2268,9 @@ function doPost(e) {
             e.preventDefault();
             const editId = document.getElementById('doc-edit-id').value;
             const title = document.getElementById('doc-title-input').value.trim();
-            const expiry = document.getElementById('doc-expiry-input').value.trim();
+            const isPeriodic = document.getElementById('doc-periodic-toggle').value === 'periodic';
+            const periodicDays = isPeriodic ? (parseInt(document.getElementById('doc-periodic-days-input').value, 10) || 30) : null;
+            const expiry = document.getElementById('doc-expiry-input').value.trim() || (isPeriodic ? addDaysToISO(getTodayISO(), periodicDays) : 'Illimitata');
             const status = document.getElementById('doc-status-input').value;
             const driveUrl = document.getElementById('doc-drive-url-input').value.trim();
             const notes = document.getElementById('doc-notes-input').value.trim();
@@ -2218,24 +2284,27 @@ function doPost(e) {
                 const doc = appState.documents.find(d => d.id === Number(editId));
                 if (doc) {
                     doc.title = title;
+                    doc.periodicDays = periodicDays;
                     doc.expiry = expiry;
                     doc.status = status;
                     doc.daysLeft = daysLeft;
                     doc.driveUrl = driveUrl;
                     doc.notes = notes;
                 }
-                showToast('Documento aggiornato!');
+                showToast('Documento / controllo aggiornato!');
             } else {
                 appState.documents.unshift({
                     id: Date.now(),
                     title,
+                    periodicDays,
+                    lastCheckedDate: null,
                     expiry,
                     status,
                     daysLeft,
                     driveUrl,
                     notes
                 });
-                showToast('Nuovo documento aggiunto!');
+                showToast(isPeriodic ? `Controllo periodico ogni ${periodicDays} giorni aggiunto!` : 'Nuovo documento aggiunto!');
             }
             closeDocModal();
             saveState();
@@ -2313,6 +2382,7 @@ function doPost(e) {
                 };
                 const st = badgeMap[info.effectiveStatus] || badgeMap.ok;
                 const hasLink = doc.driveUrl && doc.driveUrl.trim().length > 0;
+                const isPeriodic = Boolean(doc.periodicDays && Number(doc.periodicDays) > 0);
                 const daysFooter = info.daysLeft >= 900
                     ? 'Nessun rinnovo previsto'
                     : info.daysLeft < 0
@@ -2325,26 +2395,35 @@ function doPost(e) {
                     <div class="bg-white rounded-2xl border ${st.cardBorder} p-5 shadow-sm flex flex-col justify-between gap-3">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-2">
-                                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
-                                    <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i> ${st.label}
-                                </span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
+                                        <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i> ${st.label}
+                                    </span>
+                                    ${isPeriodic ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">🔄 Ogni ${doc.periodicDays}gg</span>` : ''}
+                                </div>
                                 <span class="text-xs font-mono font-semibold text-slate-500">${doc.expiry === 'Illimitata' ? 'Illimitata' : formatDateIT(doc.expiry)}</span>
                             </div>
                             <h4 class="font-bold text-navy-900 text-base">${doc.title}</h4>
                             <p class="text-xs text-slate-500 mt-1">${doc.notes}</p>
+                            ${isPeriodic && doc.lastCheckedDate ? `<p class="text-[11px] text-emerald-700 font-medium mt-1.5">✅ Ultimo controllo: ${formatDateIT(doc.lastCheckedDate)}</p>` : ''}
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                             <span class="text-slate-400 truncate">${daysFooter}</span>
                             <div class="flex items-center gap-1.5 shrink-0">
+                                ${isPeriodic ? `
+                                    <button onclick="confirmDocumentPeriodicCheck(${doc.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition shadow-sm" title="Conferma controllo oggi e rinnova scadenza">
+                                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Controllato
+                                    </button>
+                                ` : ''}
                                 ${hasLink ? `
                                     <a href="${doc.driveUrl}" target="_blank" rel="noopener noreferrer" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 transition shadow-sm">
-                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Apri PDF Drive
+                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> PDF Drive
                                     </a>
-                                ` : `
+                                ` : (!isPeriodic ? `
                                     <button onclick="openDocModal(${doc.id})" class="bg-slate-100 hover:bg-ocean-50 text-slate-600 hover:text-ocean-700 font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition">
                                         <i data-lucide="link" class="w-3.5 h-3.5"></i> Allega Drive
                                     </button>
-                                `}
+                                ` : '')}
                                 <button onclick="openDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica documento">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -2982,6 +3061,8 @@ function doPost(e) {
                             return {
                                 id: Date.now() + 300 + idx,
                                 title: d.Documento_Dotazione || '',
+                                periodicDays: d.Periodicita_Giorni ? Number(d.Periodicita_Giorni) : null,
+                                lastCheckedDate: d.Ultimo_Controllo ? String(d.Ultimo_Controllo).split('T')[0] : null,
                                 expiry,
                                 status: d.Stato || 'ok',
                                 daysLeft,
@@ -3049,8 +3130,8 @@ function doPost(e) {
                 headers = ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'];
                 rows = appState.shopping.map(s => [s.id, `"${s.name}"`, `"${s.code}"`, `"${s.category || 'Motore'}"`, `"${s.supplier || ''}"`, s.qty, s.price, s.qty * s.price, s.status]);
             } else if (section === 'documents') {
-                headers = ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Link_Drive', 'Note'];
-                rows = appState.documents.map(d => [`"${d.title}"`, d.expiry, d.status, `"${d.driveUrl || ''}"`, `"${d.notes}"`]);
+                headers = ['Documento_Dotazione', 'Data_Scadenza', 'Stato', 'Periodicita_Giorni', 'Ultimo_Controllo', 'Link_Drive', 'Note'];
+                rows = appState.documents.map(d => [`"${d.title}"`, d.expiry, d.status, d.periodicDays || '', d.lastCheckedDate || '', `"${d.driveUrl || ''}"`, `"${d.notes}"`]);
             }
 
             const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
