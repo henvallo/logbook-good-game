@@ -674,7 +674,7 @@
                         <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
                             <div>
                                 <h3 class="font-bold text-navy-900">Lista della Spesa & Ricambi a Bordo</h3>
-                                <p class="text-xs text-slate-500">Clicca "Installato" per archiviare il ricambio e registrarlo automaticamente nello storico manutenzioni</p>
+                                <p class="text-xs text-slate-500">Gli articoli presi o installati vengono spostati automaticamente in fondo alla lista</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <button onclick="openReportPreset('shopping')" class="text-xs bg-white hover:bg-slate-100 text-navy-900 font-semibold px-3.5 py-2.5 rounded-xl border border-slate-300 flex items-center gap-1.5 transition shadow-sm">
@@ -686,6 +686,33 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Search & Filter Bar for Spare Parts -->
+                        <div class="p-4 bg-white border-b border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-6 relative">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="shop-search-input" oninput="renderShopping()" placeholder="Cerca articolo, codice ricambio o fornitore..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3.5 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <select id="shop-status-filter" onchange="renderShopping()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-700 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="ALL">Tutti gli stati</option>
+                                    <option value="to_buy">🟡 Da Acquistare</option>
+                                    <option value="bought">🔵 A Bordo (Presi)</option>
+                                    <option value="installed">🟢 Installati</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <select id="shop-category-filter" onchange="renderShopping()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-700 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                    <option value="ALL">Tutte le categorie</option>
+                                    <option value="Motore">⚙️ Motore</option>
+                                    <option value="Impianto Elettrico">⚡ Elettrico</option>
+                                    <option value="Vela/Attrezzatura">⛵ Vela/Coperta</option>
+                                    <option value="Carena/Scafo">🚤 Carena</option>
+                                    <option value="Sicurezza">🦺 Sicurezza</option>
+                                </select>
+                            </div>
+                        </div>
+
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
@@ -1739,19 +1766,22 @@ function doPost(e) {
         }
 
         function renderKPIsAndBadges() {
-            const openTasks = appState.tasks.filter(t => t.taskType === 'periodic' ? getDaysDiffFromToday(t.nextDueDate) <= 3 : t.status !== 'done');
+            const openTasks = appState.tasks.filter(t => t.taskType !== 'periodic' && t.status !== 'done');
+            const duePeriodicTasks = appState.tasks.filter(t => t.taskType === 'periodic' && getDaysDiffFromToday(t.nextDueDate) <= 3);
+            const activeMaintenanceCount = openTasks.length + duePeriodicTasks.length;
+
             const toBuyItems = appState.shopping.filter(s => s.status === 'to_buy');
             const totalMiles = appState.trips.reduce((sum, t) => sum + (Number(t.miles) || 0), 0);
             const shoppingBudget = toBuyItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
 
-            document.getElementById('badge-tasks').textContent = openTasks.length;
-            document.getElementById('mob-badge-tasks').textContent = openTasks.length;
+            document.getElementById('badge-tasks').textContent = activeMaintenanceCount;
+            document.getElementById('mob-badge-tasks').textContent = activeMaintenanceCount;
             document.getElementById('badge-shopping').textContent = toBuyItems.length;
             document.getElementById('mob-badge-shop').textContent = toBuyItems.length;
 
             document.getElementById('kpi-engine-hours').textContent = `${formatNumberIT(appState.engineHours)} h`;
             document.getElementById('kpi-total-miles').textContent = `${formatNumberIT(totalMiles)} NM`;
-            document.getElementById('kpi-open-tasks').textContent = openTasks.length;
+            document.getElementById('kpi-open-tasks').textContent = activeMaintenanceCount;
             document.getElementById('kpi-shopping-budget').textContent = formatCurrencyIT(shoppingBudget);
             document.getElementById('shopping-total-budget').textContent = formatCurrencyIT(shoppingBudget);
 
@@ -1763,27 +1793,28 @@ function doPost(e) {
             const linkedSelect = document.getElementById('shop-linked-task');
             if (linkedSelect) {
                 linkedSelect.innerHTML = `<option value="">-- Nessun lavoro collegato --</option>` +
-                    appState.tasks.filter(t => t.status !== 'done').map(t => `<option value="${t.id}">[${t.category}] ${t.title}</option>`).join('');
+                    openTasks.map(t => `<option value="${t.id}">[${t.category}] ${t.title}</option>`).join('');
             }
         }
 
         function renderDashboard() {
             const dashTasks = document.getElementById('dash-priority-tasks');
-            const priorityList = appState.tasks.filter(t => {
-                if (t.taskType === 'periodic') return getDaysDiffFromToday(t.nextDueDate) <= 3;
-                return t.status !== 'done';
-            }).slice(0, 4);
+            const periodicItems = appState.tasks.filter(t => t.taskType === 'periodic');
+            const singleOpenItems = appState.tasks.filter(t => t.taskType !== 'periodic' && t.status !== 'done');
+            const combined = [...periodicItems, ...singleOpenItems].slice(0, 5);
 
-            dashTasks.innerHTML = priorityList.length ? priorityList.map(t => {
+            dashTasks.innerHTML = combined.length ? combined.map(t => {
                 if (t.taskType === 'periodic') {
-                    const diff = getDaysDiffFromToday(t.nextDueDate);
-                    const dueLabel = diff < 0 ? `Scaduto da ${Math.abs(diff)} gg` : diff === 0 ? 'Scade oggi' : `Tra ${diff} gg`;
+                    const daysLeft = getDaysDiffFromToday(t.nextDueDate);
+                    const isOverdue = daysLeft <= 0;
+                    const badgeCls = isOverdue ? 'bg-coral-100 text-coral-800' : daysLeft <= 3 ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800';
+                    const dueText = isOverdue ? (daysLeft === 0 ? 'Scade oggi' : `Scaduto da ${Math.abs(daysLeft)} gg`) : `Tra ${daysLeft} gg (${formatDateIT(t.nextDueDate)})`;
                     return `
-                        <div class="p-3.5 rounded-xl border border-sky-200 bg-sky-50/70 flex items-center justify-between gap-3">
+                        <div class="p-3.5 rounded-xl border border-sky-200/80 bg-sky-50/40 flex items-center justify-between gap-3">
                             <div>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="text-[11px] font-bold text-sky-800 bg-white px-2 py-0.5 rounded-md border border-sky-200">🔄 Ogni ${t.periodicDays} gg</span>
-                                    <span class="text-[11px] font-bold text-amber-700">${dueLabel}</span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-[11px] font-bold text-ocean-700 bg-white px-2 py-0.5 rounded-md border border-sky-200">${t.category}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${badgeCls}">🔄 Ogni ${t.periodicDays}gg • ${dueText}</span>
                                 </div>
                                 <p class="text-sm font-semibold text-navy-900 mt-1">${t.title}</p>
                             </div>
@@ -1804,7 +1835,7 @@ function doPost(e) {
                         </button>
                     </div>
                 `;
-            }).join('') : '<p class="text-sm text-slate-400">Nessun lavoro o controllo periodico urgente.</p>';
+            }).join('') : '<p class="text-sm text-slate-400">Nessun lavoro in sospeso.</p>';
 
             const dashTrips = document.getElementById('dash-recent-trips');
             dashTrips.innerHTML = appState.trips.slice(0, 4).map(tr => `
@@ -1835,6 +1866,7 @@ function doPost(e) {
 
         function renderLogbook() {
             const tbody = document.getElementById('trips-table-body');
+            if (!tbody) return;
             tbody.innerHTML = appState.trips.map(tr => `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">${formatDateIT(tr.date)}</td>
@@ -1857,9 +1889,9 @@ function doPost(e) {
 
         function renderTasks() {
             const container = document.getElementById('tasks-container');
+            if (!container) return;
             const catFilter = document.getElementById('task-category-filter')?.value || 'ALL';
             let filtered = [...appState.tasks];
-
             if (appState.currentFilter === 'periodic') {
                 filtered = filtered.filter(t => t.taskType === 'periodic');
             } else if (appState.currentFilter === 'todo') {
@@ -1869,16 +1901,15 @@ function doPost(e) {
             } else if (appState.currentFilter === 'done') {
                 filtered = filtered.filter(t => t.status === 'done');
             }
-
             if (catFilter !== 'ALL') {
                 filtered = filtered.filter(t => t.category === catFilter);
             }
 
-            // Sposta automaticamente a fine lista le attività fatte o controllate oggi
+            // Sposta automaticamente a fine lista le manutenzioni fatte o controllate
             filtered.sort((a, b) => {
-                const aDone = isTaskCompletedOrCheckedToday(a) ? 1 : 0;
-                const bDone = isTaskCompletedOrCheckedToday(b) ? 1 : 0;
-                return aDone - bDone;
+                const aBottom = isTaskCompletedOrCheckedToday(a) ? 1 : 0;
+                const bBottom = isTaskCompletedOrCheckedToday(b) ? 1 : 0;
+                return aBottom - bBottom;
             });
 
             if (filtered.length === 0) {
@@ -1887,37 +1918,40 @@ function doPost(e) {
             }
 
             container.innerHTML = filtered.map(task => {
-                if (task.taskType === 'periodic') {
-                    const diff = getDaysDiffFromToday(task.nextDueDate);
-                    const checkedToday = task.lastCheckedDate === getTodayISO() && diff > 0;
-                    const statusBadge = diff < 0
-                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-coral-50 text-coral-700 border border-coral-200">Scaduto da ${Math.abs(diff)} gg</span>`
-                        : diff <= 3
-                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">${diff === 0 ? 'Controllo Oggi' : `Tra ${diff} gg`}</span>`
-                        : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${checkedToday ? 'Controllato oggi • ' : ''}Prossimo tra ${diff} gg</span>`;
+                const isPeriodic = task.taskType === 'periodic';
+                const checkedToday = isPeriodic && task.lastCheckedDate === getTodayISO();
+
+                if (isPeriodic) {
+                    const daysLeft = getDaysDiffFromToday(task.nextDueDate);
+                    const isOverdue = daysLeft <= 0;
+                    const statusBadge = isOverdue
+                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-coral-50 text-coral-700 border-coral-200">${daysLeft === 0 ? 'Scade Oggi' : `Scaduto da ${Math.abs(daysLeft)} gg`}</span>`
+                        : daysLeft <= 3
+                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">Tra ${daysLeft} gg</span>`
+                        : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-sky-50 text-sky-700 border-sky-200">Ogni ${task.periodicDays} gg</span>`;
 
                     return `
-                        <div class="bg-white rounded-2xl border ${checkedToday ? 'border-slate-200/70 opacity-80' : 'border-sky-200/90'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
+                        <div class="bg-white rounded-2xl border ${isOverdue ? 'border-coral-300' : checkedToday ? 'border-emerald-200 bg-emerald-50/20 opacity-85' : 'border-sky-200'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
                             <div>
-                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                <div class="flex items-center justify-between gap-2 mb-2.5">
                                     <div class="flex items-center gap-1.5">
                                         <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
-                                        <span class="text-xs font-bold text-sky-800 bg-sky-100 px-2.5 py-1 rounded-lg">🔄 Ogni ${task.periodicDays} gg</span>
+                                        <span class="text-[11px] font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-md">🔄 Periodico</span>
                                     </div>
                                     ${statusBadge}
                                 </div>
                                 <h4 class="font-bold text-navy-900 text-base">${task.title}</h4>
                                 <div class="text-xs text-slate-500 mt-2 space-y-0.5">
-                                    <div>Prossima verifica: <strong class="text-navy-900">${formatDateIT(task.nextDueDate)}</strong></div>
-                                    <div>${task.lastCheckedDate ? `Ultimo controllo: <strong>${formatDateIT(task.lastCheckedDate)}</strong> (${formatNumberIT(task.lastCheckedHours)} h)` : 'Mai controllato ancora'}</div>
+                                    <div>📅 Prossimo controllo: <strong class="${isOverdue ? 'text-coral-600' : 'text-navy-900'}">${formatDateIT(task.nextDueDate)}</strong></div>
+                                    <div>${task.lastCheckedDate ? `✅ Ultimo controllo: ${formatDateIT(task.lastCheckedDate)} (${formatNumberIT(task.lastCheckedHours)} h)` : '⏳ Mai controllato finora'}</div>
                                 </div>
                             </div>
                             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                                <button onclick="confirmPeriodicCheck(${task.id})" class="${checkedToday ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-ocean-600 hover:bg-ocean-500'} text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-sm">
-                                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> ${checkedToday ? 'Controllato Oggi ✓' : 'Conferma Controllo Oggi'}
+                                <button onclick="confirmPeriodicCheck(${task.id})" class="bg-ocean-600 hover:bg-ocean-500 text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Conferma Controllo Oggi
                                 </button>
                                 <div class="flex items-center gap-1">
-                                    <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica scheda manutenzione">
+                                    <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica scheda">
                                         <i data-lucide="pencil" class="w-4 h-4"></i>
                                     </button>
                                     <button onclick="openDeleteTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina controllo periodico">
@@ -1965,7 +1999,7 @@ function doPost(e) {
                                 `}
                             </div>
                             <div class="flex items-center gap-1">
-                                <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica scheda manutenzione">
+                                <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica scheda">
                                     <i data-lucide="pencil" class="w-4 h-4"></i>
                                 </button>
                                 <button onclick="openDeleteTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina attività">
@@ -1981,7 +2015,38 @@ function doPost(e) {
         function renderShopping() {
             const tbody = document.getElementById('shopping-table-body');
             if (!tbody) return;
-            tbody.innerHTML = appState.shopping.map(item => {
+
+            const searchTerm = (document.getElementById('shop-search-input')?.value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('shop-status-filter')?.value || 'ALL';
+            const categoryFilter = document.getElementById('shop-category-filter')?.value || 'ALL';
+
+            let filtered = [...appState.shopping];
+
+            if (statusFilter !== 'ALL') {
+                filtered = filtered.filter(i => i.status === statusFilter);
+            }
+            if (categoryFilter !== 'ALL') {
+                filtered = filtered.filter(i => (i.category || 'Motore') === categoryFilter);
+            }
+            if (searchTerm) {
+                filtered = filtered.filter(i =>
+                    (i.name || '').toLowerCase().includes(searchTerm) ||
+                    (i.code || '').toLowerCase().includes(searchTerm) ||
+                    (i.supplier || '').toLowerCase().includes(searchTerm) ||
+                    (i.category || '').toLowerCase().includes(searchTerm)
+                );
+            }
+
+            // Ordina: prima "Da Acquistare" (0), poi "A Bordo" (1), infine "Installato" (2) in fondo alla lista
+            const statusWeight = { to_buy: 0, bought: 1, installed: 2 };
+            filtered.sort((a, b) => (statusWeight[a.status] ?? 0) - (statusWeight[b.status] ?? 0));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-sm text-slate-500">Nessun ricambio o articolo trovato con i filtri di ricerca impostati.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => {
                 const linkedTask = item.linkedTaskId ? appState.tasks.find(t => t.id === item.linkedTaskId) : null;
                 const statusBadge = item.status === 'to_buy'
                     ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Da Acquistare</span>'
@@ -1990,9 +2055,9 @@ function doPost(e) {
                     : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Installato</span>';
 
                 return `
-                    <tr class="hover:bg-slate-50 transition ${item.status === 'installed' ? 'opacity-65' : ''}">
+                    <tr class="hover:bg-slate-50 transition ${item.status !== 'to_buy' ? 'bg-slate-50/40 opacity-75' : ''}">
                         <td class="py-3.5 px-4">
-                            <div class="font-bold text-navy-900">${item.name}</div>
+                            <div class="font-bold text-navy-900 ${item.status === 'installed' ? 'line-through text-slate-500' : ''}">${item.name}</div>
                             <div class="text-xs text-slate-500 font-mono">${item.code} • <span class="font-sans">${item.supplier || '-'}</span></div>
                         </td>
                         <td class="py-3.5 px-4">
@@ -2022,9 +2087,11 @@ function doPost(e) {
             }).join('');
         }
 
+        // ==================== DOCUMENTS & EXPIRATIONS LOGIC ====================
         function openDocModal(docId = null) {
             const modal = document.getElementById('doc-modal');
             const titleEl = document.getElementById('doc-modal-title');
+            if (!modal || !titleEl) return;
             if (docId) {
                 const doc = appState.documents.find(d => d.id === docId);
                 if (!doc) return;
@@ -2046,6 +2113,7 @@ function doPost(e) {
 
         function closeDocModal() {
             const modal = document.getElementById('doc-modal');
+            if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
@@ -2061,8 +2129,7 @@ function doPost(e) {
 
             let daysLeft = 999;
             if (expiry && expiry !== 'Illimitata' && expiry.includes('-')) {
-                const diffMs = new Date(expiry) - new Date();
-                daysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+                daysLeft = Math.max(0, getDaysDiffFromToday(expiry));
             }
 
             if (editId) {
@@ -2141,6 +2208,7 @@ function doPost(e) {
         function openSpecModal(specId = null) {
             const modal = document.getElementById('spec-modal');
             const titleEl = document.getElementById('spec-modal-title');
+            if (!modal || !titleEl) return;
             if (specId) {
                 const sp = appState.techSpecs.find(s => s.id === specId);
                 if (!sp) return;
@@ -2151,7 +2219,7 @@ function doPost(e) {
                 document.getElementById('spec-value-input').value = sp.value;
                 document.getElementById('spec-notes-input').value = sp.notes || '';
             } else {
-                titleEl.textContent = 'Aggiungi Dato Tecnico / Matricola';
+                titleEl.textContent = 'Nuovo Componente / Matricola';
                 document.getElementById('spec-form').reset();
                 document.getElementById('spec-edit-id').value = '';
             }
@@ -2161,6 +2229,7 @@ function doPost(e) {
 
         function closeSpecModal() {
             const modal = document.getElementById('spec-modal');
+            if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
@@ -2183,12 +2252,24 @@ function doPost(e) {
                 }
                 showToast('Dato tecnico aggiornato!');
             } else {
-                appState.techSpecs.push({ id: Date.now(), group, label, value, notes });
-                showToast('Nuovo componente aggiunto alla scheda tecnica!');
+                appState.techSpecs.push({
+                    id: Date.now(),
+                    group,
+                    label,
+                    value,
+                    notes
+                });
+                showToast('Componente aggiunto alla scheda tecnica!');
             }
             closeSpecModal();
             saveState();
         });
+
+        function deleteSpec(specId) {
+            appState.techSpecs = appState.techSpecs.filter(s => s.id !== specId);
+            saveState();
+            showToast('Voce rimossa dalla scheda tecnica.', 'info');
+        }
 
         function renderTechSpecs() {
             const container = document.getElementById('specs-container');
@@ -2200,20 +2281,25 @@ function doPost(e) {
             });
 
             container.innerHTML = Object.entries(groups).map(([groupName, items]) => `
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-3">
                     <div>
-                        <h4 class="font-bold text-navy-900 text-sm uppercase tracking-wider pb-3 mb-3 border-b border-slate-100 text-ocean-700">${groupName}</h4>
+                        <h4 class="font-bold text-navy-900 text-sm uppercase tracking-wider text-ocean-700 pb-2.5 mb-3 border-b border-slate-100">${groupName}</h4>
                         <div class="space-y-3">
                             ${items.map(sp => `
                                 <div class="group flex items-start justify-between gap-2 text-xs">
                                     <div>
-                                        <span class="text-slate-400 block">${sp.label}</span>
-                                        <strong class="text-navy-900 font-semibold text-sm block mt-0.5">${sp.value}</strong>
-                                        ${sp.notes ? `<span class="text-slate-500 text-[11px] block mt-0.5">${sp.notes}</span>` : ''}
+                                        <div class="text-slate-500 font-medium">${sp.label}</div>
+                                        <div class="font-bold font-mono text-navy-900 text-sm mt-0.5">${sp.value}</div>
+                                        ${sp.notes ? `<div class="text-slate-400 mt-0.5">${sp.notes}</div>` : ''}
                                     </div>
-                                    <button onclick="openSpecModal(${sp.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition shrink-0" title="Modifica">
-                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                    </button>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button onclick="openSpecModal(${sp.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button onclick="deleteSpec(${sp.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             `).join('')}
                         </div>
@@ -2224,16 +2310,8 @@ function doPost(e) {
 
         function copyTechSpecsForWhatsApp() {
             let text = `⛵ *SCHEDA TECNICA & MATRICOLE — S/Y GOOD GAME (Solaris 64 RS)*\n────────────────────\n`;
-            const groups = {};
             (appState.techSpecs || []).forEach(sp => {
-                if (!groups[sp.group]) groups[sp.group] = [];
-                groups[sp.group].push(sp);
-            });
-            Object.entries(groups).forEach(([g, items]) => {
-                text += `\n📌 *${g}*\n`;
-                items.forEach(i => {
-                    text += `• ${i.label}: *${i.value}*${i.notes ? ` (${i.notes})` : ''}\n`;
-                });
+                text += `• *${sp.label}*: ${sp.value}${sp.notes ? ` (${sp.notes})` : ''}\n`;
             });
             const textarea = document.createElement('textarea');
             textarea.value = text;
@@ -2253,14 +2331,16 @@ function doPost(e) {
         }
 
         function updateReportFilterOptions() {
-            const type = document.getElementById('report-type').value;
+            const typeEl = document.getElementById('report-type');
             const statusSelect = document.getElementById('report-status');
+            if (!typeEl || !statusSelect) return;
+            const type = typeEl.value;
             if (type === 'maintenance') {
                 statusSelect.innerHTML = `
-                    <option value="ALL">Tutti i lavori & controlli</option>
+                    <option value="ALL">Tutti i lavori e controlli</option>
                     <option value="OPEN">Solo Lavori Da Fare / In Corso</option>
                     <option value="PERIODIC">Solo Controlli Periodici</option>
-                    <option value="DONE">Solo Lavori Completati & Controllati</option>
+                    <option value="DONE">Solo Lavori Completati / Controllati</option>
                 `;
             } else {
                 statusSelect.innerHTML = `
