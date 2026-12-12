@@ -283,7 +283,7 @@
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-400/90 pt-1 border-t border-navy-800/70">
                     <span>Versione Software</span>
-                    <span id="app-version-sidebar" class="font-mono font-semibold text-emerald-400">v2.3.0 • 12/12/2026</span>
+                    <span id="app-version-sidebar" class="font-mono font-semibold text-emerald-400">v2.3.5 • 12/12/2026</span>
                 </div>
             </div>
         </aside>
@@ -328,10 +328,13 @@
                     </div>
                     <div>
                         <h1 class="font-bold text-base leading-none">S/Y GOOD GAME</h1>
-                        <span class="text-[11px] text-sky-300">Solaris 64 RS • <span id="app-version-mobile" class="font-mono text-emerald-300">v2.3.0 (12/12/26)</span></span>
+                        <span class="text-[11px] text-sky-300">Solaris 64 RS • <span id="app-version-mobile" class="font-mono text-emerald-300">v2.3.5 (12/12/26)</span></span>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button onclick="switchTab('documents')" class="p-2 rounded-xl bg-navy-800 text-amber-300" title="Scadenze & Dotazioni">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </button>
                     <button onclick="switchTab('sync')" class="p-2 rounded-xl bg-navy-800 text-sky-300" title="Impostazioni Google Sheets">
                         <i data-lucide="cloud-cog" class="w-4 h-4"></i>
                     </button>
@@ -763,6 +766,29 @@
                     <div id="documents-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </section>
 
+                <!-- Confirm Delete Document Modal -->
+                <div id="delete-doc-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-xl bg-coral-50 text-coral-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="trash-2" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-navy-900 text-lg">Conferma Eliminazione</h3>
+                                <p class="text-xs text-slate-500">Questa azione non può essere annullata</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                            Sei sicuro di voler eliminare definitivamente la scadenza / dotazione:<br>
+                            <strong id="delete-doc-name" class="text-navy-900"></strong>?
+                        </p>
+                        <div class="flex gap-3">
+                            <button type="button" onclick="closeDeleteDocModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
+                            <button type="button" onclick="confirmDeleteDoc()" class="flex-1 py-2.5 px-4 rounded-xl bg-coral-600 text-white font-semibold text-sm hover:bg-coral-500 shadow-sm transition">Sì, Elimina</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Document & Google Drive Link Modal -->
                 <div id="doc-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
                     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
@@ -773,7 +799,7 @@
                                 </div>
                                 <div>
                                     <h3 id="doc-modal-title" class="font-bold text-navy-900 text-lg">Documento di Bordo</h3>
-                                    <p class="text-xs text-slate-500">Collega il file PDF da Google Drive e imposta la scadenza</p>
+                                    <p class="text-xs text-slate-500">Modifica data di scadenza, periodicità e allegato Drive</p>
                                 </div>
                             </div>
                             <button onclick="closeDocModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
@@ -790,12 +816,13 @@
                                 <div>
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tipologia Scadenza</label>
                                     <select id="doc-periodic-toggle" onchange="toggleDocPeriodicFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
-                                        <option value="fixed">📅 Data Fissa / Illimitata</option>
+                                        <option value="fixed">📅 Data Fissa</option>
+                                        <option value="unlimited">♾️ Illimitata</option>
                                         <option value="periodic">🔄 Controllo Periodico</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Stato</label>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Stato Manuale</label>
                                     <select id="doc-status-input" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-ocean-500 outline-none">
                                         <option value="ok">🟢 Valido</option>
                                         <option value="warning">🟡 In Scadenza</option>
@@ -815,9 +842,9 @@
                                     </div>
                                 </div>
                             </div>
-                            <div>
-                                <label id="doc-expiry-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Scadenza (AAAA-MM-GG o Illimitata)</label>
-                                <input type="text" id="doc-expiry-input" placeholder="2027-05-30 o Illimitata" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            <div id="doc-expiry-date-wrap">
+                                <label id="doc-expiry-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Data di Scadenza</label>
+                                <input type="date" id="doc-expiry-input" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Link Google Drive (PDF / Scansione)</label>
@@ -829,7 +856,7 @@
                             </div>
                             <div class="flex gap-3 pt-2">
                                 <button type="button" onclick="closeDocModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
-                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva Documento</button>
+                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva Modifiche</button>
                             </div>
                         </form>
                     </div>
@@ -1036,7 +1063,7 @@
                                         <i data-lucide="info" class="w-4 h-4 text-ocean-600"></i>
                                         Versione Software Installata su questo dispositivo:
                                     </span>
-                                    <span id="app-version-sync" class="font-mono font-bold text-navy-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200">v2.3.0 — 12/12/2026</span>
+                                    <span id="app-version-sync" class="font-mono font-bold text-navy-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200">v2.3.5 — 12/12/2026</span>
                                 </div>
 
                                 <form id="gs-config-form" class="space-y-4">
@@ -1229,28 +1256,28 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.3.4";
+        const APP_VERSION = "v2.3.5";
         const APP_BUILD_DATE = "12/12/2026";
 
-        // ==================== DEFAULT TECHNICAL SPECS ====================
+        // ==================== DEFAULT TECHNICAL SPECS & INITIAL STATE ====================
         const DEFAULT_TECH_SPECS = [
-            { id: 501, group: 'Identità Scafo & Cantiere', label: 'Imbarcazione & Cantiere', value: 'S/Y GOOD GAME — Solaris 64 RS', notes: 'Design Javier Soto Acebal • Solaris Yachts' },
-            { id: 502, group: 'Identità Scafo & Cantiere', label: 'Lunghezza / Baglio / Pescaggio', value: '19,40 m LOA × 5,40 m × 3,20 m', notes: 'Dislocamento ~26.800 kg • Chiglia in piombo' },
-            { id: 503, group: 'Identità Scafo & Cantiere', label: 'HIN / Matricola Scafo', value: 'IT-SOL640XX-XXXX', notes: 'Inserisci il numero HIN inciso sullo specchio di poppa' },
-            { id: 504, group: 'Identità Scafo & Cantiere', label: 'MMSI / Call Sign VHF', value: '247XXXXXX / IXXXX', notes: 'Licenza RTF / EPIRB registrati' },
-            { id: 505, group: 'Propulsione & Generatore', label: 'Motore Principale', value: 'Volvo Penta D4-175 (175 HP)', notes: 'Linea d’asse • Elica abbattibile 4 pale' },
-            { id: 506, group: 'Propulsione & Generatore', label: 'Matricola Motore / Invertitore', value: 'S/N D4-175-XXXXXX', notes: 'Olio VDS-4.5 15W-40 • Tagliando ogni 200h o 12 mesi' },
-            { id: 507, group: 'Propulsione & Generatore', label: 'Generatore di Bordo', value: 'Onan / Fischer Panda (da verificare S/N)', notes: 'Prefiltro gasolio dedicato • Girante dedicata' },
-            { id: 508, group: 'Propulsione & Generatore', label: 'Eliche di Manovra (Bow / Stern)', value: 'Max Power / Side-Power Retrattili', notes: 'Controllo anodi dedicati ad ogni alaggio' },
-            { id: 509, group: 'Impianti Idrici & Clima', label: 'Serbatoi Gasolio / Acqua', value: '900 L Gasolio • 900 L Acqua Dolce', notes: 'Doppio prefiltro Racor con decantatore' },
-            { id: 510, group: 'Impianti Idrici & Clima', label: 'Dissalatore & Aria Condizionata', value: 'Schenker / Climma (inserisci S/N)', notes: 'Lavaggio automatico con acqua dolce' },
-            { id: 511, group: 'Elettronica & Energia', label: 'Strumentazione & Plotter', value: 'B&G Zeus³S / H5000 + Radar + AIS', notes: 'Autopilota idraulico / attuatore lineare' },
-            { id: 512, group: 'Elettronica & Energia', label: 'Banco Batterie Servizi / Motore', value: '24V Servizi (Litio/AGM) + 12V Motore/Gen', notes: 'Inverter / Caricabatterie Mastervolt' },
-            { id: 513, group: 'Vele, Albero & Coperta', label: 'Albero, Boma & Winch', value: 'Albero Carbonio • Winch Elettrici Harken', notes: 'Avvolgifiocco idraulico/elettrico + Trinchetta' },
-            { id: 514, group: 'Sicurezza & Tender', label: 'Zattera & Tender Garage', value: 'Zattera 8p Ocean + Tender Williams / Carbon', notes: 'Passerella idraulica a scomparsa' }
+            { id: 1, group: 'Identità Scafo & Cantiere', label: 'Nome Imbarcazione', value: 'S/Y GOOD GAME', notes: 'Bandiera Italiana • Unità da Diporto' },
+            { id: 2, group: 'Identità Scafo & Cantiere', label: 'Cantiere & Modello', value: 'Solaris Yachts — Solaris 64 RS', notes: 'Architettura Navale: Javier Soto Acebal' },
+            { id: 3, group: 'Identità Scafo & Cantiere', label: 'Lunghezza f.t. / Baglio / Pescaggio', value: '19,40 m × 5,40 m × 3,30 m', notes: 'Dislocamento ~27.800 kg' },
+            { id: 4, group: 'Identità Scafo & Cantiere', label: 'HIN / Numero Scafo', value: 'IT-SOL640XX-XXXX', notes: 'Verificare targhetta in pozzetto' },
+            { id: 5, group: 'Propulsione & Generatore', label: 'Motore Principale', value: 'Volvo Penta D4-175 (175 HP)', notes: 'Linea d’asse • Olio VDS-4.5 15W-40 (16 L)' },
+            { id: 6, group: 'Propulsione & Generatore', label: 'Elica & Elica di Prua', value: 'Flexofold 4 pale abbattibili / Sleipner Retrattile', notes: 'Anodo ogiva elica + anodi bow thruster' },
+            { id: 7, group: 'Propulsione & Generatore', label: 'Generatore Marino', value: 'Fischer Panda 15000i (12 kW)', notes: 'Inverter • Prefiltro Racor 10 micron' },
+            { id: 8, group: 'Impianti Idrici & Clima', label: 'Dissalatore', value: 'Schenker Zen 100 (24V)', notes: '100 L/h • Prefiltro 5 micron' },
+            { id: 9, group: 'Impianti Idrici & Clima', label: 'Aria Condizionata & Riscaldamento', value: 'Climma / Webasto Reverse Cycle', notes: 'Chiller centralizzato + fancoil cabine' },
+            { id: 10, group: 'Elettronica & Energia', label: 'Strumentazione & Plotter', value: 'B&G Zeus³S + Pilota H5000', notes: 'Radar Halo20+, AIS Classe B, VHF V60-B' },
+            { id: 11, group: 'Elettronica & Energia', label: 'Banco Batterie Servizi', value: '24V LiFePO4 / AGM Heavy Duty', notes: 'Caricabatterie / Inverter Mastervolt Mass Combi' },
+            { id: 12, group: 'Vele, Albero & Coperta', label: 'Albero & Boma', value: 'Hall Spars / Sparcraft Carbonio', notes: 'Sartiame in tondino • Avvolgifiocco idraulico Bamar' },
+            { id: 13, group: 'Vele, Albero & Coperta', label: 'Winch & Idraulica', value: 'Harken Performa Elettrici + Centralina Cariboni', notes: 'Vang, paterazzo e base randa idraulici' },
+            { id: 14, group: 'Sicurezza & Tender', label: 'Zattera & Dotazioni', value: 'Zattera Autogonfiabile 8 posti (Oltre 12M)', notes: 'EPIRB 406 MHz + Dotazioni complete' },
+            { id: 15, group: 'Sicurezza & Tender', label: 'Tender & Fuoribordo', value: 'Highfield / Williams + Fuoribordo', notes: 'Alloggiato nel garage di poppa' }
         ];
 
-        // ==================== INITIAL STATE & MOCK DATA ====================
         const DEFAULT_STATE = {
             boatName: "S/Y GOOD GAME",
             boatModel: "Solaris 64 RS",
@@ -1269,28 +1296,28 @@ function doPost(e) {
                 { id: 6, date: '2026-06-05', route: 'Uscita prova post-carenaggio', miles: 117.0, hoursUsed: 8.0, endHours: 1225.5, fuel: 19, notes: 'Crociera primaverile Conero.' }
             ],
             tasks: [
-                { id: 100, title: 'Controllo sentine, prese a mare e livello liquido refrigerante/olio', category: 'Motore', taskType: 'periodic', periodicDays: 15, nextDueDate: '2026-12-10', lastCheckedDate: '2026-11-25', lastCheckedHours: 1244.0, priority: 'Alta', status: 'todo', createdDate: '2026-11-01', completedDate: null, completedHours: null },
-                { id: 107, title: 'Controllo tensione batterie 24V/12V e stato anodi/correnti galvaniche', category: 'Impianto Elettrico', taskType: 'periodic', periodicDays: 30, nextDueDate: '2026-12-25', lastCheckedDate: '2026-11-25', lastCheckedHours: 1244.0, priority: 'Media', status: 'todo', createdDate: '2026-11-01', completedDate: null, completedHours: null },
                 { id: 101, title: 'Tagliando 1.250h: Cambio olio motore, filtro olio e filtro gasolio', category: 'Motore', taskType: 'single', priority: 'Alta', status: 'todo', createdDate: '2026-11-20', completedDate: null, completedHours: null },
                 { id: 102, title: 'Controllo e sostituzione girante pompa acqua di mare', category: 'Motore', taskType: 'single', priority: 'Alta', status: 'todo', createdDate: '2026-11-22', completedDate: null, completedHours: null },
-                { id: 103, title: 'Sostituzione drizza randa in Dyneema (usura su puleggia testa d’albero)', category: 'Vela/Attrezzatura', taskType: 'single', priority: 'Media', status: 'in_progress', createdDate: '2026-11-10', completedDate: null, completedHours: null },
-                { id: 105, title: 'Sostituzione zinco asse elica e controllo baderna', category: 'Carena/Scafo', taskType: 'single', priority: 'Alta', status: 'done', createdDate: '2026-05-10', completedDate: '2026-05-15', completedHours: 1217.5 }
+                { id: 103, title: 'Controllo sentine, prese a mare e livello liquido refrigerante', category: 'Motore', taskType: 'periodic', priority: 'Media', status: 'todo', periodicDays: 15, nextDueDate: '2026-12-20', lastCheckedDate: '2026-12-05', lastCheckedHours: 1245.5, createdDate: '2026-10-01' },
+                { id: 104, title: 'Verifica tensione batterie servizi 24V e carica inverter', category: 'Impianto Elettrico', taskType: 'periodic', priority: 'Media', status: 'todo', periodicDays: 30, nextDueDate: '2026-12-28', lastCheckedDate: '2026-11-28', lastCheckedHours: 1245.5, createdDate: '2026-10-01' },
+                { id: 105, title: 'Sostituzione drizza randa in Dyneema (usura su puleggia testa d’albero)', category: 'Vela/Attrezzatura', taskType: 'single', priority: 'Media', status: 'in_progress', createdDate: '2026-11-10', completedDate: null, completedHours: null },
+                { id: 106, title: 'Sostituzione zinco asse elica e controllo baderna', category: 'Carena/Scafo', taskType: 'single', priority: 'Alta', status: 'done', createdDate: '2026-05-10', completedDate: '2026-05-15', completedHours: 1217.5 }
             ],
             shopping: [
                 { id: 201, name: 'Kit Girante Pompa Acqua Volvo D4-175', code: 'VP-21951354', category: 'Motore', supplier: 'Volvo Penta Service', qty: 1, price: 68.00, status: 'to_buy', linkedTaskId: 102 },
                 { id: 202, name: 'Olio Motore VDS-4.5 15W-40 (Tanica 20L)', code: 'VP-22479652', category: 'Motore', supplier: 'Volvo Penta Service', qty: 1, price: 185.00, status: 'to_buy', linkedTaskId: 101 },
                 { id: 203, name: 'Filtro Olio + Prefiltro Racor 10 micron', code: 'VP-22030848', category: 'Motore', supplier: 'Osculati / Nautica', qty: 1, price: 54.00, status: 'to_buy', linkedTaskId: 101 },
-                { id: 204, name: 'Drizza Randa Dyneema SK78 Ø 12mm (55 metri)', code: 'GM-SK78-12', category: 'Vela/Attrezzatura', supplier: 'Veleria Adriatica', qty: 1, price: 240.00, status: 'to_buy', linkedTaskId: 103 },
-                { id: 205, name: 'Anodo Zinco ogiva elica Flexofold', code: 'FF-ANODE-64', category: 'Carena/Scafo', supplier: 'Osculati', qty: 2, price: 32.00, status: 'bought', linkedTaskId: 105 }
+                { id: 204, name: 'Drizza Randa Dyneema SK78 Ø 12mm (55 metri)', code: 'GM-SK78-12', category: 'Vela/Attrezzatura', supplier: 'Veleria Adriatica', qty: 1, price: 240.00, status: 'to_buy', linkedTaskId: 105 },
+                { id: 205, name: 'Anodo Zinco ogiva elica Flexofold', code: 'FF-ANODE-64', category: 'Carena/Scafo', supplier: 'Osculati', qty: 2, price: 32.00, status: 'bought', linkedTaskId: 106 }
             ],
             documents: [
-                { id: 300, title: 'Licenza di Navigazione', expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Immatricolazione unità da diporto S/Y GOOD GAME.' },
-                { id: 301, title: 'Certificato di Sicurezza (RINA)', expiry: '2027-04-15', status: 'ok', daysLeft: 125, driveUrl: '', notes: 'Visita periodica quinquennale regolare.' },
-                { id: 302, title: 'Polizza Corpi & RC Imbarcazione', expiry: '2027-01-20', status: 'warning', daysLeft: 40, driveUrl: '', notes: 'Rinnovo annuale Pantaenius in scadenza.' },
-                { id: 303, title: 'Revisione Zattera Autogonfiabile (8p)', expiry: '2026-12-28', status: 'urgent', daysLeft: 17, driveUrl: '', notes: 'Consegnare al centro revisioni entro fine mese!' },
-                { id: 304, title: 'Fuochi e Razzi di Segnalazione', expiry: '2028-06-30', status: 'ok', daysLeft: 567, driveUrl: '', notes: 'Kit senza limiti dalla costa.' },
-                { id: 305, title: 'Carena & Antivegetativa Autolevigante', expiry: '2027-05-01', status: 'ok', daysLeft: 141, driveUrl: '', notes: 'Applicato International Micron 350 Blu Navy.' },
-                { id: 306, title: 'Licenza Esercizio RTF / VHF', expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Nominativo internazionale a bordo.' }
+                { id: 300, title: 'Licenza di Navigazione', periodicDays: null, lastCheckedDate: null, expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Immatricolazione unità da diporto S/Y GOOD GAME.' },
+                { id: 301, title: 'Certificato di Sicurezza (RINA)', periodicDays: null, lastCheckedDate: null, expiry: '2027-04-15', status: 'ok', daysLeft: 125, driveUrl: '', notes: 'Visita periodica quinquennale regolare.' },
+                { id: 302, title: 'Polizza Corpi & RC Imbarcazione', periodicDays: 365, lastCheckedDate: null, expiry: '2027-01-20', status: 'warning', daysLeft: 40, driveUrl: '', notes: 'Rinnovo annuale Pantaenius in scadenza.' },
+                { id: 303, title: 'Revisione Zattera Autogonfiabile (8p)', periodicDays: 730, lastCheckedDate: null, expiry: '2026-12-28', status: 'urgent', daysLeft: 17, driveUrl: '', notes: 'Consegnare al centro revisioni entro fine mese!' },
+                { id: 304, title: 'Controllo Pressione Estintori & Razzi', periodicDays: 180, lastCheckedDate: '2026-06-20', expiry: '2026-12-17', status: 'urgent', daysLeft: 5, driveUrl: '', notes: 'Verifica manometri estintori di bordo e scadenza razzi.' },
+                { id: 305, title: 'Carena & Antivegetativa Autolevigante', periodicDays: 365, lastCheckedDate: null, expiry: '2027-05-01', status: 'ok', daysLeft: 141, driveUrl: '', notes: 'Applicato International Micron 350 Blu Navy.' },
+                { id: 306, title: 'Licenza Esercizio RTF / VHF', periodicDays: null, lastCheckedDate: null, expiry: 'Illimitata', status: 'ok', daysLeft: 999, driveUrl: '', notes: 'Nominativo internazionale a bordo.' }
             ],
             techSpecs: JSON.parse(JSON.stringify(DEFAULT_TECH_SPECS))
         };
@@ -1301,12 +1328,14 @@ function doPost(e) {
         if (!Array.isArray(appState.techSpecs) || appState.techSpecs.length === 0) {
             appState.techSpecs = JSON.parse(JSON.stringify(DEFAULT_TECH_SPECS));
         }
+
         let isSyncingNow = false;
         let autoPushTimer = null;
         let pendingDeleteTaskId = null;
+        let pendingDeleteDocId = null;
 
         function scheduleAutoPush() {
-            if (!navigator.onLine || !appState.googleScriptUrl || appState.googleScriptUrl.endsWith('/dev')) return;
+            if (!appState.googleScriptUrl || appState.googleScriptUrl.endsWith('/dev') || !navigator.onLine) return;
             clearTimeout(autoPushTimer);
             autoPushTimer = setTimeout(() => {
                 if ((appState.pendingSyncCount || 0) > 0 && navigator.onLine) {
@@ -1345,7 +1374,7 @@ function doPost(e) {
             appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
             appState.googleScriptUrl = savedUrl;
             closeResetDemoModal();
-            saveState(true);
+            saveState(false);
             showToast('Dati dimostrativi S/Y GOOD GAME ripristinati!', 'info');
         }
 
@@ -1359,8 +1388,8 @@ function doPost(e) {
         }
 
         function addDaysToISO(isoStr, days) {
-            const base = isoStr ? new Date(isoStr + 'T12:00:00') : new Date();
-            base.setDate(base.getDate() + (parseInt(days) || 0));
+            const base = isoStr && isoStr.includes('-') ? new Date(isoStr + 'T12:00:00') : new Date();
+            base.setDate(base.getDate() + (parseInt(days, 10) || 0));
             const y = base.getFullYear();
             const m = String(base.getMonth() + 1).padStart(2, '0');
             const d = String(base.getDate()).padStart(2, '0');
@@ -1368,10 +1397,35 @@ function doPost(e) {
         }
 
         function getDaysDiffFromToday(isoStr) {
-            if (!isoStr) return 999;
+            if (!isoStr || isoStr === 'Illimitata' || !String(isoStr).includes('-')) return 999;
+            const clean = String(isoStr).split('T')[0];
+            const target = new Date(clean + 'T00:00:00');
             const today = new Date(getTodayISO() + 'T00:00:00');
-            const target = new Date(isoStr + 'T00:00:00');
             return Math.round((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function getDocumentComputedInfo(doc) {
+            if (!doc.expiry || doc.expiry === 'Illimitata') {
+                return { daysLeft: 999, effectiveStatus: doc.status === 'urgent' ? 'urgent' : 'ok' };
+            }
+            const daysLeft = getDaysDiffFromToday(doc.expiry);
+            let effectiveStatus = 'ok';
+            if (daysLeft < 0) {
+                effectiveStatus = 'expired';
+            } else if (daysLeft <= 30 || doc.status === 'urgent') {
+                effectiveStatus = 'urgent';
+            } else if (daysLeft <= 60 || doc.status === 'warning') {
+                effectiveStatus = 'warning';
+            }
+            return { daysLeft, effectiveStatus };
+        }
+
+        function parseNumericFlexible(val, fallback = 0) {
+            if (val === null || val === undefined || val === '') return fallback;
+            if (typeof val === 'number') return isNaN(val) ? fallback : val;
+            const cleaned = String(val).replace(/[^\d.,-]/g, '').replace(',', '.');
+            const parsed = parseFloat(cleaned);
+            return isNaN(parsed) ? fallback : parsed;
         }
 
         function formatDateIT(isoStr) {
@@ -1379,16 +1433,8 @@ function doPost(e) {
             if (isoStr === 'Illimitata') return 'Illimitata';
             const clean = String(isoStr).split('T')[0];
             const parts = clean.split('-');
-            if (parts.length !== 3) return clean;
+            if (parts.length !== 3) return isoStr;
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
-        }
-
-        function parseNumericFlexible(val, fallback = 0) {
-            if (typeof val === 'number' && !isNaN(val)) return val;
-            if (val === null || val === undefined || val === '') return fallback;
-            const normalized = String(val).trim().replace(/\./g, '').replace(',', '.');
-            const parsed = parseFloat(normalized);
-            return isNaN(parsed) ? fallback : parsed;
         }
 
         function formatNumberIT(num) {
@@ -1464,12 +1510,12 @@ function doPost(e) {
         const PAGE_META = {
             dashboard: { title: 'Dashboard Riepilogativa', subtitle: 'Panoramica stato imbarcazione S/Y GOOD GAME (Solaris 64 RS)' },
             logbook: { title: 'Diario di Navigazione & Ore Motore', subtitle: 'Registrazione uscite, miglia percorse, consumi e contaore' },
-            maintenance: { title: 'Manutenzioni & Controlli Periodici', subtitle: 'Pianificazione interventi, scadenze ricorrenti e storico tecnico' },
+            maintenance: { title: 'Manutenzioni & Controlli Periodici', subtitle: 'Pianificazione interventi singoli, controlli periodici ricorrenti e storico' },
             shopping: { title: 'Ricambi & Lista Acquisti', subtitle: 'Gestione materiali di consumo, ricambi motore e budget spesa' },
-            documents: { title: 'Scadenze, Documenti & Sicurezza', subtitle: 'Monitoraggio certificati, revisioni e dotazioni obbligatorie' },
-            specs: { title: 'Scheda Tecnica & Matricole', subtitle: 'Dati identificativi, numeri di serie e specifiche impianti di S/Y GOOD GAME' },
+            documents: { title: 'Scadenze, Documenti & Sicurezza', subtitle: 'Monitoraggio certificati, revisioni periodiche e allegati Google Drive' },
+            specs: { title: 'Scheda Tecnica & Matricole di Bordo', subtitle: 'Archivio impianti, motori, matricole S/N e caratteristiche di S/Y GOOD GAME' },
             reports: { title: 'Report Tecnici & Esportazione PDF', subtitle: 'Generazione schede manutenzione e preventivi lista materiali' },
-            sync: { title: 'Sincronizzazione Google Sheets & Offline', subtitle: 'Sincronizzazione automatica tra Telefono e PC, backup CSV e stato offline' }
+            sync: { title: 'Sincronizzazione Google Sheets & Offline', subtitle: 'Sincronizzazione automatica bidirezionale tra Telefono e PC' }
         };
 
         function switchTab(tabId) {
@@ -1477,7 +1523,8 @@ function doPost(e) {
                 const el = document.getElementById(`view-${id}`);
                 if (el) el.classList.add('hidden');
             });
-            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            const targetView = document.getElementById(`view-${tabId}`);
+            if (targetView) targetView.classList.remove('hidden');
 
             document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('tab-active'));
             const deskBtn = document.getElementById(`nav-${tabId}`);
@@ -1492,15 +1539,23 @@ function doPost(e) {
 
             if (tabId === 'logbook') {
                 document.getElementById('trip-date').value = getTodayISO();
+                document.getElementById('trip-hours-start').value = appState.engineHours.toFixed(1);
+                document.getElementById('trip-hours-end').value = (appState.engineHours + 1.0).toFixed(1);
+                updateTripHoursDiff();
+            } else if (tabId === 'maintenance') {
+                togglePeriodicFields();
+                renderTasks();
+            } else if (tabId === 'documents') {
+                renderDocuments();
             } else if (tabId === 'specs') {
                 renderTechSpecs();
-                if (window.lucide) lucide.createIcons();
             } else if (tabId === 'reports') {
                 updateReportFilterOptions();
                 renderReportPreview();
             } else if (tabId === 'sync') {
                 document.getElementById('gs-webapp-url').value = appState.googleScriptUrl || '';
             }
+            if (window.lucide) lucide.createIcons();
         }
 
         // ==================== LOGBOOK & TRIPS LOGIC ====================
@@ -1560,32 +1615,28 @@ function doPost(e) {
             showToast('Voce eliminata dal diario.', 'info');
         }
 
-        // ==================== MAINTENANCE TASKS & PERIODIC CHECKS LOGIC ====================
+        // ==================== MAINTENANCE & PERIODIC CHECKS LOGIC ====================
         function autoCalculateNextDueDate() {
-            const daysInput = document.getElementById('task-periodic-days');
+            const days = parseInt(document.getElementById('task-periodic-days').value, 10);
             const nextDueInput = document.getElementById('task-next-due');
-            if (!daysInput || !nextDueInput) return;
-            const days = parseInt(daysInput.value, 10);
-            if (!isNaN(days) && days > 0) {
+            if (!isNaN(days) && days > 0 && nextDueInput) {
                 nextDueInput.value = addDaysToISO(getTodayISO(), days);
             }
         }
 
         function autoCalculateEditNextDueDate() {
-            const daysInput = document.getElementById('edit-task-periodic-days');
+            const days = parseInt(document.getElementById('edit-task-periodic-days').value, 10);
             const nextDueInput = document.getElementById('edit-task-next-due');
-            if (!daysInput || !nextDueInput) return;
-            const days = parseInt(daysInput.value, 10);
-            if (!isNaN(days) && days > 0) {
+            if (!isNaN(days) && days > 0 && nextDueInput) {
                 nextDueInput.value = addDaysToISO(getTodayISO(), days);
             }
         }
 
         function togglePeriodicFields() {
             const isPeriodic = document.getElementById('task-type').value === 'periodic';
-            document.getElementById('task-priority-wrapper').classList.toggle('hidden', isPeriodic);
             document.getElementById('task-periodic-days-wrapper').classList.toggle('hidden', !isPeriodic);
             document.getElementById('task-next-due-wrapper').classList.toggle('hidden', !isPeriodic);
+            document.getElementById('task-priority-wrapper').classList.toggle('hidden', isPeriodic);
             if (isPeriodic) {
                 autoCalculateNextDueDate();
             }
@@ -1593,11 +1644,11 @@ function doPost(e) {
 
         document.getElementById('task-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            const title = document.getElementById('task-title').value;
+            const title = document.getElementById('task-title').value.trim();
             const category = document.getElementById('task-category').value;
             const taskType = document.getElementById('task-type').value;
             const priority = document.getElementById('task-priority').value;
-            const periodicDays = parseInt(document.getElementById('task-periodic-days').value) || 15;
+            const periodicDays = parseInt(document.getElementById('task-periodic-days').value, 10) || 15;
             const nextDueDate = document.getElementById('task-next-due').value || addDaysToISO(getTodayISO(), periodicDays);
 
             appState.tasks.unshift({
@@ -1606,11 +1657,11 @@ function doPost(e) {
                 category,
                 taskType,
                 priority: taskType === 'periodic' ? 'Periodico' : priority,
+                status: 'todo',
                 periodicDays: taskType === 'periodic' ? periodicDays : null,
                 nextDueDate: taskType === 'periodic' ? nextDueDate : null,
                 lastCheckedDate: null,
                 lastCheckedHours: null,
-                status: 'todo',
                 createdDate: getTodayISO(),
                 completedDate: null,
                 completedHours: null
@@ -1620,49 +1671,21 @@ function doPost(e) {
             document.getElementById('task-type').value = 'single';
             togglePeriodicFields();
             saveState();
-            showToast(taskType === 'periodic' ? `Controllo periodico ogni ${periodicDays} giorni aggiunto!` : 'Attività di manutenzione aggiunta.');
+            showToast(taskType === 'periodic' ? `Controllo periodico ogni ${periodicDays} giorni creato!` : 'Attività di manutenzione aggiunta.');
         });
 
         function confirmPeriodicCheck(taskId) {
             const task = appState.tasks.find(t => t.id === taskId);
             if (!task) return;
             const today = getTodayISO();
-            const days = parseInt(task.periodicDays) || 15;
+            const days = parseInt(task.periodicDays, 10) || 15;
             task.lastCheckedDate = today;
             task.lastCheckedHours = appState.engineHours;
             task.nextDueDate = addDaysToISO(today, days);
-            saveState();
-            showToast(`Controllo "${task.title}" registrato! Prossima verifica il ${formatDateIT(task.nextDueDate)}.`);
-        }
+            task.status = 'todo';
 
-        function filterTasks(filter) {
-            appState.currentFilter = filter;
-            document.querySelectorAll('.task-filter-btn').forEach(btn => {
-                btn.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
-                btn.classList.add('text-slate-600');
-            });
-            const activeBtn = document.getElementById(`filter-${filter}`);
-            if (activeBtn) {
-                activeBtn.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
-                activeBtn.classList.remove('text-slate-600');
-            }
-            renderTasks();
-        }
-
-        function updateTaskStatus(taskId, newStatus) {
-            const task = appState.tasks.find(t => t.id === taskId);
-            if (!task) return;
-            task.status = newStatus;
-            if (newStatus === 'done') {
-                task.completedDate = getTodayISO();
-                task.completedHours = appState.engineHours;
-                showToast(`Lavoro completato e spostato a fine lista (${formatNumberIT(appState.engineHours)} h)!`);
-            } else {
-                task.completedDate = null;
-                task.completedHours = null;
-                showToast('Stato attività aggiornato.', 'info');
-            }
             saveState();
+            showToast(`Controllo confermato! Prossimo controllo fissato al ${formatDateIT(task.nextDueDate)}.`);
         }
 
         function openEditTaskModal(taskId) {
@@ -1686,25 +1709,27 @@ function doPost(e) {
             const modal = document.getElementById('edit-task-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeEditTaskModal() {
             const modal = document.getElementById('edit-task-modal');
+            if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
         document.getElementById('edit-task-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            const taskId = Number(document.getElementById('edit-task-id').value);
-            const task = appState.tasks.find(t => t.id === taskId);
+            const id = Number(document.getElementById('edit-task-id').value);
+            const task = appState.tasks.find(t => t.id === id);
             if (!task) return;
 
             task.title = document.getElementById('edit-task-title').value.trim();
             task.category = document.getElementById('edit-task-category').value;
 
             if (task.taskType === 'periodic') {
-                task.periodicDays = parseInt(document.getElementById('edit-task-periodic-days').value) || 15;
+                task.periodicDays = parseInt(document.getElementById('edit-task-periodic-days').value, 10) || 15;
                 task.nextDueDate = document.getElementById('edit-task-next-due').value || addDaysToISO(getTodayISO(), task.periodicDays);
             } else {
                 task.priority = document.getElementById('edit-task-priority').value;
@@ -1723,11 +1748,13 @@ function doPost(e) {
             const modal = document.getElementById('delete-task-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeDeleteTaskModal() {
             pendingDeleteTaskId = null;
             const modal = document.getElementById('delete-task-modal');
+            if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
@@ -1740,11 +1767,34 @@ function doPost(e) {
             showToast('Scheda manutenzione eliminata.', 'info');
         }
 
-        function isTaskCompletedOrCheckedToday(t) {
-            if (t.taskType === 'periodic') {
-                return t.lastCheckedDate === getTodayISO() && getDaysDiffFromToday(t.nextDueDate) > 0;
+        function filterTasks(filter) {
+            appState.currentFilter = filter;
+            document.querySelectorAll('.task-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-600');
             }
-            return t.status === 'done';
+            renderTasks();
+        }
+
+        function updateTaskStatus(taskId, newStatus) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.status = newStatus;
+            if (newStatus === 'done') {
+                task.completedDate = getTodayISO();
+                task.completedHours = appState.engineHours;
+                showToast(`Lavoro completato e spostato a fine lista!`);
+            } else {
+                task.completedDate = null;
+                task.completedHours = null;
+                showToast('Stato attività aggiornato.', 'info');
+            }
+            saveState();
         }
 
         // ==================== SHOPPING & SPARE PARTS LOGIC ====================
@@ -1782,7 +1832,7 @@ function doPost(e) {
 
             if (action === 'buy') {
                 item.status = item.status === 'to_buy' ? 'bought' : 'to_buy';
-                showToast(item.status === 'bought' ? 'Ricambio segnato come acquistato!' : 'Rimesso in lista da acquistare.', 'info');
+                showToast(item.status === 'bought' ? 'Ricambio segnato come preso e spostato in fondo!' : 'Rimesso in lista da acquistare.', 'info');
             } else if (action === 'install') {
                 item.status = 'installed';
                 appState.tasks.unshift({
@@ -1796,7 +1846,7 @@ function doPost(e) {
                     completedDate: getTodayISO(),
                     completedHours: appState.engineHours
                 });
-                showToast(`Ricambio installato e registrato nello storico a ${formatNumberIT(appState.engineHours)} h!`);
+                showToast(`Ricambio installato e spostato in fondo alla lista!`);
             }
             saveState();
         }
@@ -1826,28 +1876,30 @@ function doPost(e) {
         }
 
         function renderKPIsAndBadges() {
-            const openTasks = appState.tasks.filter(t => t.taskType !== 'periodic' && t.status !== 'done');
-            const duePeriodicTasks = appState.tasks.filter(t => t.taskType === 'periodic' && getDaysDiffFromToday(t.nextDueDate) <= 3);
-            const activeMaintenanceCount = openTasks.length + duePeriodicTasks.length;
-
+            const openTasks = appState.tasks.filter(t => t.status !== 'done');
             const toBuyItems = appState.shopping.filter(s => s.status === 'to_buy');
             const totalMiles = appState.trips.reduce((sum, t) => sum + (Number(t.miles) || 0), 0);
             const shoppingBudget = toBuyItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
 
-            const docsAlertCount = appState.documents.filter(d => getDocumentComputedInfo(d).effectiveStatus !== 'ok').length;
-            const docsDot = document.getElementById('badge-docs-dot');
-            if (docsDot) {
-                docsDot.classList.toggle('hidden', docsAlertCount === 0);
-            }
+            const badgeTasks = document.getElementById('badge-tasks');
+            const mobBadgeTasks = document.getElementById('mob-badge-tasks');
+            const badgeShop = document.getElementById('badge-shopping');
+            const mobBadgeShop = document.getElementById('mob-badge-shop');
+            const badgeDocsDot = document.getElementById('badge-docs-dot');
 
-            document.getElementById('badge-tasks').textContent = activeMaintenanceCount;
-            document.getElementById('mob-badge-tasks').textContent = activeMaintenanceCount;
-            document.getElementById('badge-shopping').textContent = toBuyItems.length;
-            document.getElementById('mob-badge-shop').textContent = toBuyItems.length;
+            if (badgeTasks) badgeTasks.textContent = openTasks.length;
+            if (mobBadgeTasks) mobBadgeTasks.textContent = openTasks.length;
+            if (badgeShop) badgeShop.textContent = toBuyItems.length;
+            if (mobBadgeShop) mobBadgeShop.textContent = toBuyItems.length;
+
+            const hasUrgentDocs = appState.documents.some(d => getDocumentComputedInfo(d).effectiveStatus !== 'ok');
+            if (badgeDocsDot) {
+                badgeDocsDot.classList.toggle('hidden', !hasUrgentDocs);
+            }
 
             document.getElementById('kpi-engine-hours').textContent = `${formatNumberIT(appState.engineHours)} h`;
             document.getElementById('kpi-total-miles').textContent = `${formatNumberIT(totalMiles)} NM`;
-            document.getElementById('kpi-open-tasks').textContent = activeMaintenanceCount;
+            document.getElementById('kpi-open-tasks').textContent = openTasks.length;
             document.getElementById('kpi-shopping-budget').textContent = formatCurrencyIT(shoppingBudget);
             document.getElementById('shopping-total-budget').textContent = formatCurrencyIT(shoppingBudget);
 
@@ -1865,50 +1917,41 @@ function doPost(e) {
 
         function renderDashboard() {
             const dashTasks = document.getElementById('dash-priority-tasks');
-            const periodicItems = appState.tasks.filter(t => t.taskType === 'periodic');
-            const singleOpenItems = appState.tasks.filter(t => t.taskType !== 'periodic' && t.status !== 'done');
-            const combined = [...periodicItems, ...singleOpenItems].slice(0, 5);
+            const today = getTodayISO();
+            const openTasks = appState.tasks
+                .filter(t => t.status !== 'done' && !(t.taskType === 'periodic' && t.lastCheckedDate === today))
+                .slice(0, 4);
 
-            dashTasks.innerHTML = combined.length ? combined.map(t => {
-                if (t.taskType === 'periodic') {
-                    const daysLeft = getDaysDiffFromToday(t.nextDueDate);
-                    const isOverdue = daysLeft <= 0;
-                    const badgeCls = isOverdue ? 'bg-coral-100 text-coral-800' : daysLeft <= 3 ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800';
-                    const dueText = isOverdue ? (daysLeft === 0 ? 'Scade oggi' : `Scaduto da ${Math.abs(daysLeft)} gg`) : `Tra ${daysLeft} gg (${formatDateIT(t.nextDueDate)})`;
-                    return `
-                        <div class="p-3.5 rounded-xl border border-sky-200/80 bg-sky-50/40 flex items-center justify-between gap-3">
-                            <div>
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="text-[11px] font-bold text-ocean-700 bg-white px-2 py-0.5 rounded-md border border-sky-200">${t.category}</span>
-                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${badgeCls}">🔄 Ogni ${t.periodicDays}gg • ${dueText}</span>
-                                </div>
-                                <p class="text-sm font-semibold text-navy-900 mt-1">${t.title}</p>
+            dashTasks.innerHTML = openTasks.length ? openTasks.map(t => {
+                const isPeriodic = t.taskType === 'periodic';
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[11px] font-bold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md">${t.category}</span>
+                                ${isPeriodic ? `<span class="text-[11px] font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-md">🔄 Ogni ${t.periodicDays}gg • Scad: ${formatDateIT(t.nextDueDate)}</span>` : ''}
                             </div>
+                            <p class="text-sm font-semibold text-navy-900 mt-1 truncate">${t.title}</p>
+                        </div>
+                        ${isPeriodic ? `
                             <button onclick="confirmPeriodicCheck(${t.id})" class="shrink-0 bg-ocean-600 hover:bg-ocean-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
                                 Controllato
                             </button>
-                        </div>
-                    `;
-                }
-                return `
-                    <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
-                        <div>
-                            <span class="text-[11px] font-bold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md">${t.category}</span>
-                            <p class="text-sm font-semibold text-navy-900 mt-1">${t.title}</p>
-                        </div>
-                        <button onclick="updateTaskStatus(${t.id}, 'done')" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
-                            Fatto
-                        </button>
+                        ` : `
+                            <button onclick="updateTaskStatus(${t.id}, 'done')" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                                Fatto
+                            </button>
+                        `}
                     </div>
                 `;
-            }).join('') : '<p class="text-sm text-slate-400">Nessun lavoro in sospeso.</p>';
+            }).join('') : '<p class="text-sm text-slate-400">Nessun lavoro o controllo urgente in sospeso.</p>';
 
             const dashTrips = document.getElementById('dash-recent-trips');
             dashTrips.innerHTML = appState.trips.slice(0, 4).map(tr => `
                 <div class="py-2.5 flex items-center justify-between border-b border-slate-100 last:border-none text-sm">
-                    <div>
-                        <div class="font-semibold text-navy-900">${tr.route}</div>
-                        <div class="text-xs text-slate-400">${formatDateIT(tr.date)} • ${tr.notes || 'Navigazione regolare'}</div>
+                    <div class="min-w-0">
+                        <div class="font-semibold text-navy-900 truncate">${tr.route}</div>
+                        <div class="text-xs text-slate-400 truncate">${formatDateIT(tr.date)} • ${tr.notes || 'Navigazione regolare'}</div>
                     </div>
                     <div class="text-right shrink-0 ml-3">
                         <span class="font-bold text-ocean-700">${formatNumberIT(tr.miles)} NM</span>
@@ -1923,28 +1966,24 @@ function doPost(e) {
                 .filter(x => x.info.effectiveStatus !== 'ok')
                 .sort((a, b) => a.info.daysLeft - b.info.daysLeft);
 
-            dashAlerts.innerHTML = alerts.length ? alerts.map(({ doc: a, info }) => {
-                const isUrgent = info.effectiveStatus === 'urgent' || info.effectiveStatus === 'expired';
-                const daysText = info.daysLeft < 0
-                    ? `Scaduto da ${Math.abs(info.daysLeft)} gg`
-                    : info.daysLeft === 0
-                    ? 'Scade oggi'
-                    : `${info.daysLeft} gg`;
+            dashAlerts.innerHTML = alerts.length ? alerts.map(({ doc, info }) => {
+                const isUrg = info.effectiveStatus === 'expired' || info.effectiveStatus === 'urgent';
+                const badgeText = info.effectiveStatus === 'expired' ? 'SCADUTO' : isUrg ? 'URGENTE' : 'IN SCADENZA';
+                const daysText = info.daysLeft < 0 ? `scaduto da ${Math.abs(info.daysLeft)} gg` : `${info.daysLeft} gg`;
                 return `
-                    <div class="p-3 rounded-xl border ${isUrgent ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between text-xs">
-                        <div>
-                            <div class="font-bold">${a.title}</div>
-                            <div class="opacity-80 mt-0.5">Scadenza: ${formatDateIT(a.expiry)} (${daysText})</div>
+                    <div class="p-3 rounded-xl border ${isUrg ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-bold truncate">${doc.title}</div>
+                            <div class="opacity-80 mt-0.5">Scadenza: ${formatDateIT(doc.expiry)} (${daysText})</div>
                         </div>
-                        <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${info.effectiveStatus === 'expired' ? 'SCADUTO' : isUrgent ? 'URGENTE' : 'IN SCADENZA'}</span>
+                        <span class="font-bold px-2 py-1 rounded-lg bg-white/70 shrink-0">${badgeText}</span>
                     </div>
                 `;
-            }).join('') : '<p class="text-sm text-slate-400">Nessun documento o dotazione in scadenza nei prossimi 60 giorni.</p>';
+            }).join('') : '<p class="text-xs text-slate-500">Nessun documento in scadenza nei prossimi 60 giorni.</p>';
         }
 
         function renderLogbook() {
             const tbody = document.getElementById('trips-table-body');
-            if (!tbody) return;
             tbody.innerHTML = appState.trips.map(tr => `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">${formatDateIT(tr.date)}</td>
@@ -1967,15 +2006,16 @@ function doPost(e) {
 
         function renderTasks() {
             const container = document.getElementById('tasks-container');
-            if (!container) return;
             const catFilter = document.getElementById('task-category-filter')?.value || 'ALL';
+            const today = getTodayISO();
             let filtered = [...appState.tasks];
+
             if (appState.currentFilter === 'periodic') {
                 filtered = filtered.filter(t => t.taskType === 'periodic');
             } else if (appState.currentFilter === 'todo') {
-                filtered = filtered.filter(t => t.taskType !== 'periodic' && t.status === 'todo');
+                filtered = filtered.filter(t => t.status === 'todo');
             } else if (appState.currentFilter === 'in_progress') {
-                filtered = filtered.filter(t => t.taskType !== 'periodic' && t.status === 'in_progress');
+                filtered = filtered.filter(t => t.status === 'in_progress');
             } else if (appState.currentFilter === 'done') {
                 filtered = filtered.filter(t => t.status === 'done');
             }
@@ -1983,11 +2023,12 @@ function doPost(e) {
                 filtered = filtered.filter(t => t.category === catFilter);
             }
 
-            // Sposta automaticamente a fine lista le manutenzioni fatte o controllate
+            // Sposta automaticamente a fine lista le manutenzioni fatte o i controlli periodici già verificati oggi
             filtered.sort((a, b) => {
-                const aBottom = isTaskCompletedOrCheckedToday(a) ? 1 : 0;
-                const bBottom = isTaskCompletedOrCheckedToday(b) ? 1 : 0;
-                return aBottom - bBottom;
+                const aCompleted = a.status === 'done' || (a.taskType === 'periodic' && a.lastCheckedDate === today);
+                const bCompleted = b.status === 'done' || (b.taskType === 'periodic' && b.lastCheckedDate === today);
+                if (aCompleted === bCompleted) return 0;
+                return aCompleted ? 1 : -1;
             });
 
             if (filtered.length === 0) {
@@ -1997,71 +2038,50 @@ function doPost(e) {
 
             container.innerHTML = filtered.map(task => {
                 const isPeriodic = task.taskType === 'periodic';
-                const checkedToday = isPeriodic && task.lastCheckedDate === getTodayISO();
+                const checkedToday = isPeriodic && task.lastCheckedDate === today;
+                const isDone = task.status === 'done' || checkedToday;
+                const daysToDue = isPeriodic && task.nextDueDate ? getDaysDiffFromToday(task.nextDueDate) : 999;
+                const isOverdue = isPeriodic && daysToDue <= 0;
 
-                if (isPeriodic) {
-                    const daysLeft = getDaysDiffFromToday(task.nextDueDate);
-                    const isOverdue = daysLeft <= 0;
-                    const statusBadge = isOverdue
-                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-coral-50 text-coral-700 border-coral-200">${daysLeft === 0 ? 'Scade Oggi' : `Scaduto da ${Math.abs(daysLeft)} gg`}</span>`
-                        : daysLeft <= 3
-                        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">Tra ${daysLeft} gg</span>`
-                        : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-sky-50 text-sky-700 border-sky-200">Ogni ${task.periodicDays} gg</span>`;
+                const prioColor = isPeriodic
+                    ? (isOverdue ? 'bg-coral-50 text-coral-700 border-coral-200' : 'bg-sky-50 text-sky-800 border-sky-200')
+                    : task.priority === 'Alta' ? 'bg-coral-50 text-coral-700 border-coral-200'
+                    : task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200';
 
-                    return `
-                        <div class="bg-white rounded-2xl border ${isOverdue ? 'border-coral-300' : checkedToday ? 'border-emerald-200 bg-emerald-50/20 opacity-85' : 'border-sky-200'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
-                            <div>
-                                <div class="flex items-center justify-between gap-2 mb-2.5">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
-                                        <span class="text-[11px] font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-md">🔄 Periodico</span>
-                                    </div>
-                                    ${statusBadge}
-                                </div>
-                                <h4 class="font-bold text-navy-900 text-base">${task.title}</h4>
-                                <div class="text-xs text-slate-500 mt-2 space-y-0.5">
-                                    <div>📅 Prossimo controllo: <strong class="${isOverdue ? 'text-coral-600' : 'text-navy-900'}">${formatDateIT(task.nextDueDate)}</strong></div>
-                                    <div>${task.lastCheckedDate ? `✅ Ultimo controllo: ${formatDateIT(task.lastCheckedDate)} (${formatNumberIT(task.lastCheckedHours)} h)` : '⏳ Mai controllato finora'}</div>
-                                </div>
-                            </div>
-                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                                <button onclick="confirmPeriodicCheck(${task.id})" class="bg-ocean-600 hover:bg-ocean-500 text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-sm">
-                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Conferma Controllo Oggi
-                                </button>
-                                <div class="flex items-center gap-1">
-                                    <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica scheda">
-                                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="openDeleteTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina controllo periodico">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }
-
-                const isDone = task.status === 'done';
-                const prioColor = task.priority === 'Alta' ? 'bg-coral-50 text-coral-700 border-coral-200' :
-                                  task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                  'bg-slate-100 text-slate-600 border-slate-200';
                 return `
-                    <div class="bg-white rounded-2xl border ${isDone ? 'border-slate-200/60 opacity-80' : 'border-slate-200'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
+                    <div class="bg-white rounded-2xl border ${isDone ? 'border-slate-200/60 opacity-75 bg-slate-50/40' : isOverdue ? 'border-coral-300' : 'border-slate-200'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-2.5">
                                 <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
-                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${prioColor}">Priorità ${task.priority}</span>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${prioColor}">
+                                    ${isPeriodic ? `🔄 Ogni ${task.periodicDays} giorni` : `Priorità ${task.priority}`}
+                                </span>
                             </div>
-                            <h4 class="font-bold text-navy-900 text-base ${isDone ? 'line-through text-slate-500' : ''}">${task.title}</h4>
-                            <p class="text-xs text-slate-400 mt-1.5">
-                                ${isDone
-                                    ? `✅ Completato il ${formatDateIT(task.completedDate)} a <strong>${formatNumberIT(task.completedHours)} h</strong> motore`
-                                    : `Inserito il ${formatDateIT(task.createdDate)}`}
-                            </p>
+                            <h4 class="font-bold text-navy-900 text-base ${task.status === 'done' ? 'line-through text-slate-500' : ''}">${task.title}</h4>
+                            ${isPeriodic ? `
+                                <div class="mt-2 space-y-1 text-xs">
+                                    <p class="${isOverdue ? 'text-coral-600 font-bold' : 'text-slate-600'}">
+                                        📅 Prossimo controllo: <strong>${formatDateIT(task.nextDueDate)}</strong>
+                                        ${daysToDue < 0 ? `(Scaduto da ${Math.abs(daysToDue)} gg)` : daysToDue === 0 ? '(Oggi!)' : `(tra ${daysToDue} gg)`}
+                                    </p>
+                                    ${task.lastCheckedDate ? `<p class="text-emerald-700 font-medium">✅ Ultimo controllo: ${formatDateIT(task.lastCheckedDate)} (${formatNumberIT(task.lastCheckedHours)} h)</p>` : '<p class="text-slate-400">Nessun controllo ancora registrato</p>'}
+                                </div>
+                            ` : `
+                                <p class="text-xs text-slate-400 mt-1.5">
+                                    ${task.status === 'done'
+                                        ? `✅ Completato il ${formatDateIT(task.completedDate)} a <strong>${formatNumberIT(task.completedHours)} h</strong> motore`
+                                        : `Inserito il ${formatDateIT(task.createdDate)}`}
+                                </p>
+                            `}
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-1.5">
-                                ${!isDone ? `
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${isPeriodic ? `
+                                    <button onclick="confirmPeriodicCheck(${task.id})" class="${checkedToday ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-ocean-600 hover:bg-ocean-500'} text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ${checkedToday ? 'Controllato Oggi' : 'Conferma Controllo'}
+                                    </button>
+                                ` : !isDone ? `
                                     <button onclick="updateTaskStatus(${task.id}, 'done')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition">
                                         <i data-lucide="check" class="w-3.5 h-3.5"></i> Segna Fatto
                                     </button>
@@ -2076,11 +2096,11 @@ function doPost(e) {
                                     </button>
                                 `}
                             </div>
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1 shrink-0">
                                 <button onclick="openEditTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica scheda">
                                     <i data-lucide="pencil" class="w-4 h-4"></i>
                                 </button>
-                                <button onclick="openDeleteTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina attività">
+                                <button onclick="openDeleteTaskModal(${task.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina scheda">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
@@ -2096,36 +2116,36 @@ function doPost(e) {
 
             const searchTerm = (document.getElementById('shop-search-input')?.value || '').trim().toLowerCase();
             const statusFilter = document.getElementById('shop-status-filter')?.value || 'ALL';
-            const categoryFilter = document.getElementById('shop-category-filter')?.value || 'ALL';
+            const catFilter = document.getElementById('shop-category-filter')?.value || 'ALL';
 
-            let filtered = [...appState.shopping];
+            let items = [...appState.shopping];
 
             if (statusFilter !== 'ALL') {
-                filtered = filtered.filter(i => i.status === statusFilter);
+                items = items.filter(i => i.status === statusFilter);
             }
-            if (categoryFilter !== 'ALL') {
-                filtered = filtered.filter(i => (i.category || 'Motore') === categoryFilter);
+            if (catFilter !== 'ALL') {
+                items = items.filter(i => (i.category || 'Motore') === catFilter);
             }
             if (searchTerm) {
-                filtered = filtered.filter(i =>
+                items = items.filter(i =>
                     (i.name || '').toLowerCase().includes(searchTerm) ||
                     (i.code || '').toLowerCase().includes(searchTerm) ||
-                    (i.supplier || '').toLowerCase().includes(searchTerm) ||
-                    (i.category || '').toLowerCase().includes(searchTerm)
+                    (i.supplier || '').toLowerCase().includes(searchTerm)
                 );
             }
 
-            // Ordina: prima "Da Acquistare" (0), poi "A Bordo" (1), infine "Installato" (2) in fondo alla lista
+            // Sposta automaticamente a fine lista gli articoli presi (bought) o installati (installed)
             const statusWeight = { to_buy: 0, bought: 1, installed: 2 };
-            filtered.sort((a, b) => (statusWeight[a.status] ?? 0) - (statusWeight[b.status] ?? 0));
+            items.sort((a, b) => (statusWeight[a.status] ?? 0) - (statusWeight[b.status] ?? 0));
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-sm text-slate-500">Nessun ricambio o articolo trovato con i filtri di ricerca impostati.</td></tr>`;
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-sm text-slate-500">Nessun ricambio trovato per i filtri di ricerca selezionati.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = filtered.map(item => {
+            tbody.innerHTML = items.map(item => {
                 const linkedTask = item.linkedTaskId ? appState.tasks.find(t => t.id === item.linkedTaskId) : null;
+                const isCompletedItem = item.status === 'bought' || item.status === 'installed';
                 const statusBadge = item.status === 'to_buy'
                     ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Da Acquistare</span>'
                     : item.status === 'bought'
@@ -2133,9 +2153,9 @@ function doPost(e) {
                     : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Installato</span>';
 
                 return `
-                    <tr class="hover:bg-slate-50 transition ${item.status !== 'to_buy' ? 'bg-slate-50/40 opacity-75' : ''}">
+                    <tr class="hover:bg-slate-50 transition ${isCompletedItem ? 'opacity-65 bg-slate-50/40' : ''}">
                         <td class="py-3.5 px-4">
-                            <div class="font-bold text-navy-900">${item.name}</div>
+                            <div class="font-bold text-navy-900 ${item.status === 'installed' ? 'line-through text-slate-500' : ''}">${item.name}</div>
                             <div class="text-xs text-slate-500 font-mono">${item.code} • <span class="font-sans">${item.supplier || '-'}</span></div>
                         </td>
                         <td class="py-3.5 px-4">
@@ -2165,33 +2185,23 @@ function doPost(e) {
             }).join('');
         }
 
-        function getDocumentComputedInfo(doc) {
-            if (!doc || !doc.expiry || doc.expiry === 'Illimitata' || !String(doc.expiry).includes('-')) {
-                return {
-                    daysLeft: 999,
-                    effectiveStatus: doc?.status || 'ok'
-                };
-            }
-            const daysLeft = getDaysDiffFromToday(String(doc.expiry).split('T')[0]);
-            let effectiveStatus = 'ok';
-            if (daysLeft < 0) {
-                effectiveStatus = 'expired';
-            } else if (daysLeft <= 30) {
-                effectiveStatus = 'urgent';
-            } else if (daysLeft <= 60) {
-                effectiveStatus = 'warning';
-            }
-            return { daysLeft, effectiveStatus };
-        }
-
         function toggleDocPeriodicFields() {
-            const isPeriodic = document.getElementById('doc-periodic-toggle').value === 'periodic';
+            const mode = document.getElementById('doc-periodic-toggle').value;
+            const isPeriodic = mode === 'periodic';
+            const isUnlimited = mode === 'unlimited';
             document.getElementById('doc-periodic-days-wrap').classList.toggle('hidden', !isPeriodic);
+            document.getElementById('doc-expiry-date-wrap').classList.toggle('hidden', isUnlimited);
+            const expiryInput = document.getElementById('doc-expiry-input');
+            if (expiryInput) {
+                expiryInput.required = !isUnlimited;
+            }
             document.getElementById('doc-expiry-label').textContent = isPeriodic
                 ? 'Data Prossimo Controllo (calcolata automaticamente)'
-                : 'Scadenza (AAAA-MM-GG o Illimitata)';
+                : 'Data di Scadenza';
             if (isPeriodic) {
                 autoCalculateDocExpiry();
+            } else if (!isUnlimited && expiryInput && !expiryInput.value) {
+                expiryInput.value = getTodayISO();
             }
         }
 
@@ -2227,34 +2237,48 @@ function doPost(e) {
             const modal = document.getElementById('doc-modal');
             const titleEl = document.getElementById('doc-modal-title');
             if (!modal || !titleEl) return;
-            if (docId) {
-                const doc = appState.documents.find(d => d.id === docId);
+            if (docId !== null && docId !== undefined) {
+                const doc = appState.documents.find(d => String(d.id) === String(docId));
                 if (!doc) return;
-                titleEl.textContent = 'Modifica Documento / Controllo';
+                titleEl.textContent = 'Modifica Documento / Scadenza';
                 document.getElementById('doc-edit-id').value = doc.id;
-                document.getElementById('doc-title-input').value = doc.title;
+                document.getElementById('doc-title-input').value = doc.title || '';
+
                 const isPeriodic = Boolean(doc.periodicDays && Number(doc.periodicDays) > 0);
-                document.getElementById('doc-periodic-toggle').value = isPeriodic ? 'periodic' : 'fixed';
+                const isUnlimited = !isPeriodic && (!doc.expiry || doc.expiry === 'Illimitata');
+                const mode = isPeriodic ? 'periodic' : isUnlimited ? 'unlimited' : 'fixed';
+
+                document.getElementById('doc-periodic-toggle').value = mode;
                 document.getElementById('doc-periodic-days-input').value = doc.periodicDays || 30;
                 document.getElementById('doc-periodic-days-wrap').classList.toggle('hidden', !isPeriodic);
+                document.getElementById('doc-expiry-date-wrap').classList.toggle('hidden', isUnlimited);
                 document.getElementById('doc-expiry-label').textContent = isPeriodic
                     ? 'Data Prossimo Controllo (calcolata automaticamente)'
-                    : 'Scadenza (AAAA-MM-GG o Illimitata)';
-                document.getElementById('doc-expiry-input').value = doc.expiry;
-                document.getElementById('doc-status-input').value = doc.status;
+                    : 'Data di Scadenza';
+
+                const cleanDate = (doc.expiry && doc.expiry !== 'Illimitata' && String(doc.expiry).includes('-'))
+                    ? String(doc.expiry).split('T')[0]
+                    : getTodayISO();
+                document.getElementById('doc-expiry-input').value = isUnlimited ? '' : cleanDate;
+                document.getElementById('doc-expiry-input').required = !isUnlimited;
+                document.getElementById('doc-status-input').value = doc.status || 'ok';
                 document.getElementById('doc-drive-url-input').value = doc.driveUrl || '';
                 document.getElementById('doc-notes-input').value = doc.notes || '';
             } else {
-                titleEl.textContent = 'Nuovo Documento / Controllo Periodico';
+                titleEl.textContent = 'Nuovo Documento / Scadenza';
                 document.getElementById('doc-form').reset();
                 document.getElementById('doc-edit-id').value = '';
                 document.getElementById('doc-periodic-toggle').value = 'fixed';
                 document.getElementById('doc-periodic-days-input').value = 30;
                 document.getElementById('doc-periodic-days-wrap').classList.add('hidden');
-                document.getElementById('doc-expiry-label').textContent = 'Scadenza (AAAA-MM-GG o Illimitata)';
+                document.getElementById('doc-expiry-date-wrap').classList.remove('hidden');
+                document.getElementById('doc-expiry-label').textContent = 'Data di Scadenza';
+                document.getElementById('doc-expiry-input').value = addDaysToISO(getTodayISO(), 365);
+                document.getElementById('doc-expiry-input').required = true;
             }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeDocModal() {
@@ -2264,13 +2288,45 @@ function doPost(e) {
             modal.classList.remove('flex');
         }
 
+        function openDeleteDocModal(docId) {
+            const doc = appState.documents.find(d => String(d.id) === String(docId));
+            if (!doc) return;
+            pendingDeleteDocId = doc.id;
+            document.getElementById('delete-doc-name').textContent = doc.title;
+            const modal = document.getElementById('delete-doc-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeDeleteDocModal() {
+            pendingDeleteDocId = null;
+            const modal = document.getElementById('delete-doc-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteDoc() {
+            if (pendingDeleteDocId === null) return;
+            appState.documents = appState.documents.filter(d => String(d.id) !== String(pendingDeleteDocId));
+            closeDeleteDocModal();
+            saveState();
+            showToast('Scadenza / dotazione eliminata.', 'info');
+        }
+
         document.getElementById('doc-form').addEventListener('submit', function(e) {
             e.preventDefault();
             const editId = document.getElementById('doc-edit-id').value;
             const title = document.getElementById('doc-title-input').value.trim();
-            const isPeriodic = document.getElementById('doc-periodic-toggle').value === 'periodic';
+            const mode = document.getElementById('doc-periodic-toggle').value;
+            const isPeriodic = mode === 'periodic';
+            const isUnlimited = mode === 'unlimited';
             const periodicDays = isPeriodic ? (parseInt(document.getElementById('doc-periodic-days-input').value, 10) || 30) : null;
-            const expiry = document.getElementById('doc-expiry-input').value.trim() || (isPeriodic ? addDaysToISO(getTodayISO(), periodicDays) : 'Illimitata');
+            const rawDate = document.getElementById('doc-expiry-input').value.trim();
+            const expiry = isUnlimited
+                ? 'Illimitata'
+                : (rawDate || (isPeriodic ? addDaysToISO(getTodayISO(), periodicDays) : getTodayISO()));
             const status = document.getElementById('doc-status-input').value;
             const driveUrl = document.getElementById('doc-drive-url-input').value.trim();
             const notes = document.getElementById('doc-notes-input').value.trim();
@@ -2281,7 +2337,7 @@ function doPost(e) {
             }
 
             if (editId) {
-                const doc = appState.documents.find(d => d.id === Number(editId));
+                const doc = appState.documents.find(d => String(d.id) === String(editId));
                 if (doc) {
                     doc.title = title;
                     doc.periodicDays = periodicDays;
@@ -2291,7 +2347,7 @@ function doPost(e) {
                     doc.driveUrl = driveUrl;
                     doc.notes = notes;
                 }
-                showToast('Documento / controllo aggiornato!');
+                showToast('Scadenza / documento aggiornato!');
             } else {
                 appState.documents.unshift({
                     id: Date.now(),
@@ -2304,7 +2360,7 @@ function doPost(e) {
                     driveUrl,
                     notes
                 });
-                showToast(isPeriodic ? `Controllo periodico ogni ${periodicDays} giorni aggiunto!` : 'Nuovo documento aggiunto!');
+                showToast(isPeriodic ? `Controllo periodico ogni ${periodicDays} giorni aggiunto!` : 'Nuova scadenza / dotazione aggiunta!');
             }
             closeDocModal();
             saveState();
@@ -2320,7 +2376,6 @@ function doPost(e) {
                 info: getDocumentComputedInfo(doc)
             }));
 
-            // Ordina mettendo in cima documenti scaduti, urgenti (<= 30gg) e in scadenza (<= 60gg)
             const weightMap = { expired: 0, urgent: 1, warning: 2, ok: 3 };
             enriched.sort((a, b) => {
                 const wDiff = (weightMap[a.info.effectiveStatus] ?? 3) - (weightMap[b.info.effectiveStatus] ?? 3);
@@ -2421,11 +2476,14 @@ function doPost(e) {
                                     </a>
                                 ` : (!isPeriodic ? `
                                     <button onclick="openDocModal(${doc.id})" class="bg-slate-100 hover:bg-ocean-50 text-slate-600 hover:text-ocean-700 font-semibold px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 transition">
-                                        <i data-lucide="link" class="w-3.5 h-3.5"></i> Allega Drive
+                                        <i data-lucide="link" class="w-3.5 h-3.5"></i> Allega
                                     </button>
                                 ` : '')}
-                                <button onclick="openDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition" title="Modifica documento">
+                                <button onclick="openDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica scadenza e dettagli">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="openDeleteDocModal(${doc.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina voce">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
                         </div>
