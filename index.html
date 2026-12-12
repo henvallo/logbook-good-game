@@ -816,14 +816,14 @@
                 <!-- ==================== 6. TECHNICAL SPECS & SERIALS VIEW ==================== -->
                 <section id="view-specs" class="hidden space-y-6">
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
+                        <div class="min-w-0">
                             <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
-                                <i data-lucide="clipboard-list" class="w-5 h-5 text-ocean-600"></i>
-                                Scheda Tecnica, Matricole & Impianti di Bordo
+                                <i data-lucide="clipboard-list" class="w-5 h-5 text-ocean-600 shrink-0"></i>
+                                <span>Scheda Tecnica, Matricole & Impianti di Bordo</span>
                             </h3>
                             <p class="text-xs text-slate-500 mt-0.5">Archivio centralizzato dei dati identificativi, numeri di serie e modelli dei componenti di S/Y GOOD GAME</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
                             <button onclick="copyTechSpecsForWhatsApp()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition">
                                 <i data-lucide="share-2" class="w-4 h-4"></i> Copia Scheda Tecnica
                             </button>
@@ -833,7 +833,7 @@
                         </div>
                     </div>
 
-                    <div id="specs-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    <div id="specs-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start"></div>
                 </section>
 
                 <!-- Technical Spec Edit/Add Modal -->
@@ -1186,7 +1186,7 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.3.0";
+        const APP_VERSION = "v2.3.1";
         const APP_BUILD_DATE = "12/12/2026";
 
         // ==================== DEFAULT TECHNICAL SPECS ====================
@@ -1255,7 +1255,7 @@ function doPost(e) {
         let appState = JSON.parse(localStorage.getItem('nauticalLogbookState')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
         appState.boatName = "S/Y GOOD GAME";
         appState.boatModel = "Solaris 64 RS";
-        if (!appState.techSpecs) {
+        if (!Array.isArray(appState.techSpecs) || appState.techSpecs.length === 0) {
             appState.techSpecs = JSON.parse(JSON.stringify(DEFAULT_TECH_SPECS));
         }
         let isSyncingNow = false;
@@ -2291,35 +2291,42 @@ function doPost(e) {
         function renderTechSpecs() {
             const container = document.getElementById('specs-container');
             if (!container) return;
+
+            if (!Array.isArray(appState.techSpecs) || appState.techSpecs.length === 0) {
+                appState.techSpecs = JSON.parse(JSON.stringify(DEFAULT_TECH_SPECS));
+            }
+
             const groups = {};
-            (appState.techSpecs || []).forEach(sp => {
-                if (!groups[sp.group]) groups[sp.group] = [];
-                groups[sp.group].push(sp);
+            appState.techSpecs.forEach(sp => {
+                const grp = sp.group || 'Impianti di Bordo';
+                if (!groups[grp]) groups[grp] = [];
+                groups[grp].push(sp);
             });
 
             container.innerHTML = Object.entries(groups).map(([groupName, items]) => `
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-3">
-                    <div>
-                        <h4 class="font-bold text-navy-900 text-sm uppercase tracking-wider text-ocean-700 pb-2.5 mb-3 border-b border-slate-100">${groupName}</h4>
-                        <div class="space-y-3">
-                            ${items.map(sp => `
-                                <div class="group flex items-start justify-between gap-2 text-xs">
-                                    <div>
-                                        <div class="text-slate-500 font-medium">${sp.label}</div>
-                                        <div class="font-bold font-mono text-navy-900 text-sm mt-0.5">${sp.value}</div>
-                                        ${sp.notes ? `<div class="text-slate-400 mt-0.5">${sp.notes}</div>` : ''}
-                                    </div>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <button onclick="openSpecModal(${sp.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica">
-                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                        <button onclick="deleteSpec(${sp.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina">
-                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                    </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm min-w-0 overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                        <h4 class="font-bold text-xs sm:text-sm uppercase tracking-wider text-ocean-700 break-words">${groupName}</h4>
+                        <span class="text-[11px] font-semibold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full shrink-0">${items.length} voci</span>
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                        ${items.map(sp => `
+                            <div class="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs text-slate-500 font-medium">${sp.label}</div>
+                                    <div class="font-bold font-mono text-navy-900 text-xs sm:text-sm mt-0.5 break-words">${sp.value}</div>
+                                    ${sp.notes ? `<div class="text-xs text-slate-400 mt-1 break-words leading-relaxed">${sp.notes}</div>` : ''}
                                 </div>
-                            `).join('')}
-                        </div>
+                                <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                                    <button onclick="openSpecModal(${sp.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button onclick="deleteSpec(${sp.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
             `).join('');
