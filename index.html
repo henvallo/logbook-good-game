@@ -745,7 +745,7 @@
                                 <i data-lucide="shield-check" class="w-5 h-5 text-ocean-600"></i>
                                 Documenti di Bordo, Revisioni & Dotazioni di Sicurezza
                             </h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Monitoraggio scadenze e accesso rapido ai PDF su Google Drive di S/Y GOOD GAME</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Monitoraggio automatico scadenze (avviso a 60 e 30 giorni) e accesso rapido ai PDF su Google Drive</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                             <button onclick="openDocModal()" class="text-xs bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition">
@@ -756,6 +756,9 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- Expiration Alerts Summary Banner -->
+                    <div id="documents-alerts-banner"></div>
 
                     <div id="documents-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </section>
@@ -1207,7 +1210,7 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.3.2";
+        const APP_VERSION = "v2.3.3";
         const APP_BUILD_DATE = "12/12/2026";
 
         // ==================== DEFAULT TECHNICAL SPECS ====================
@@ -1812,6 +1815,12 @@ function doPost(e) {
             const totalMiles = appState.trips.reduce((sum, t) => sum + (Number(t.miles) || 0), 0);
             const shoppingBudget = toBuyItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
 
+            const docsAlertCount = appState.documents.filter(d => getDocumentComputedInfo(d).effectiveStatus !== 'ok').length;
+            const docsDot = document.getElementById('badge-docs-dot');
+            if (docsDot) {
+                docsDot.classList.toggle('hidden', docsAlertCount === 0);
+            }
+
             document.getElementById('badge-tasks').textContent = activeMaintenanceCount;
             document.getElementById('mob-badge-tasks').textContent = activeMaintenanceCount;
             document.getElementById('badge-shopping').textContent = toBuyItems.length;
@@ -1890,16 +1899,28 @@ function doPost(e) {
             `).join('');
 
             const dashAlerts = document.getElementById('dash-alerts');
-            const alerts = appState.documents.filter(d => d.status !== 'ok');
-            dashAlerts.innerHTML = alerts.map(a => `
-                <div class="p-3 rounded-xl border ${a.status === 'urgent' ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between text-xs">
-                    <div>
-                        <div class="font-bold">${a.title}</div>
-                        <div class="opacity-80 mt-0.5">Scadenza: ${formatDateIT(a.expiry)} (${a.daysLeft} gg)</div>
+            const alerts = appState.documents
+                .map(d => ({ doc: d, info: getDocumentComputedInfo(d) }))
+                .filter(x => x.info.effectiveStatus !== 'ok')
+                .sort((a, b) => a.info.daysLeft - b.info.daysLeft);
+
+            dashAlerts.innerHTML = alerts.length ? alerts.map(({ doc: a, info }) => {
+                const isUrgent = info.effectiveStatus === 'urgent' || info.effectiveStatus === 'expired';
+                const daysText = info.daysLeft < 0
+                    ? `Scaduto da ${Math.abs(info.daysLeft)} gg`
+                    : info.daysLeft === 0
+                    ? 'Scade oggi'
+                    : `${info.daysLeft} gg`;
+                return `
+                    <div class="p-3 rounded-xl border ${isUrgent ? 'bg-coral-50 border-coral-200 text-coral-900' : 'bg-amber-50 border-amber-200 text-amber-900'} flex items-center justify-between text-xs">
+                        <div>
+                            <div class="font-bold">${a.title}</div>
+                            <div class="opacity-80 mt-0.5">Scadenza: ${formatDateIT(a.expiry)} (${daysText})</div>
+                        </div>
+                        <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${info.effectiveStatus === 'expired' ? 'SCADUTO' : isUrgent ? 'URGENTE' : 'IN SCADENZA'}</span>
                     </div>
-                    <span class="font-bold px-2 py-1 rounded-lg bg-white/70">${a.status === 'urgent' ? 'URGENTE' : 'IN SCADENZA'}</span>
-                </div>
-            `).join('');
+                `;
+            }).join('') : '<p class="text-sm text-slate-400">Nessun documento o dotazione in scadenza nei prossimi 60 giorni.</p>';
         }
 
         function renderLogbook() {
@@ -2126,6 +2147,29 @@ function doPost(e) {
         }
 
         // ==================== DOCUMENTS & EXPIRATIONS LOGIC ====================
+        function getDocumentComputedInfo(doc) {
+            const exp = String(doc.expiry || '').trim();
+            if (!exp || exp.toLowerCase() === 'illimitata' || !exp.includes('-')) {
+                return {
+                    daysLeft: 999,
+                    effectiveStatus: doc.status && doc.status !== 'ok' ? doc.status : 'ok'
+                };
+            }
+            const cleanDate = exp.split('T')[0];
+            const daysLeft = getDaysDiffFromToday(cleanDate);
+            let effectiveStatus = 'ok';
+            if (daysLeft < 0) {
+                effectiveStatus = 'expired';
+            } else if (daysLeft <= 30) {
+                effectiveStatus = 'urgent';
+            } else if (daysLeft <= 60) {
+                effectiveStatus = 'warning';
+            } else if (doc.status === 'urgent' || doc.status === 'warning') {
+                effectiveStatus = doc.status;
+            }
+            return { daysLeft, effectiveStatus };
+        }
+
         function openDocModal(docId = null) {
             const modal = document.getElementById('doc-modal');
             const titleEl = document.getElementById('doc-modal-title');
@@ -2199,17 +2243,86 @@ function doPost(e) {
 
         function renderDocuments() {
             const container = document.getElementById('documents-container');
+            const bannerEl = document.getElementById('documents-alerts-banner');
             if (!container) return;
-            container.innerHTML = appState.documents.map(doc => {
+
+            const enriched = appState.documents.map(doc => ({
+                doc,
+                info: getDocumentComputedInfo(doc)
+            }));
+
+            // Ordina mettendo in cima documenti scaduti, urgenti (<= 30gg) e in scadenza (<= 60gg)
+            const weightMap = { expired: 0, urgent: 1, warning: 2, ok: 3 };
+            enriched.sort((a, b) => {
+                const wDiff = (weightMap[a.info.effectiveStatus] ?? 3) - (weightMap[b.info.effectiveStatus] ?? 3);
+                if (wDiff !== 0) return wDiff;
+                return a.info.daysLeft - b.info.daysLeft;
+            });
+
+            const alertItems = enriched.filter(x => x.info.effectiveStatus !== 'ok');
+            if (bannerEl) {
+                if (alertItems.length > 0) {
+                    bannerEl.innerHTML = `
+                        <div class="rounded-2xl border border-coral-200 bg-gradient-to-r from-coral-50 to-amber-50 p-4 sm:p-5 shadow-sm space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 text-coral-900 font-bold text-sm sm:text-base">
+                                    <i data-lucide="bell-ring" class="w-5 h-5 text-coral-600 shrink-0"></i>
+                                    <span>Attenzione: ${alertItems.length} ${alertItems.length === 1 ? 'documento/dotazione richiede' : 'documenti/dotazioni richiedono'} verifica o rinnovo</span>
+                                </div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-coral-600 text-white shrink-0">Alert Attivi</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                ${alertItems.map(({ doc, info }) => {
+                                    const isUrg = info.effectiveStatus === 'expired' || info.effectiveStatus === 'urgent';
+                                    const remainingLabel = info.daysLeft < 0
+                                        ? `Scaduto da ${Math.abs(info.daysLeft)} giorni`
+                                        : info.daysLeft === 0
+                                        ? 'Scade oggi!'
+                                        : `Scade tra ${info.daysLeft} giorni`;
+                                    return `
+                                        <div class="bg-white/90 rounded-xl p-3 border ${isUrg ? 'border-coral-300' : 'border-amber-300'} flex items-center justify-between gap-2 text-xs">
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-navy-900 truncate">${doc.title}</div>
+                                                <div class="${isUrg ? 'text-coral-700' : 'text-amber-700'} font-semibold mt-0.5">${formatDateIT(doc.expiry)} • ${remainingLabel}</div>
+                                            </div>
+                                            <button onclick="openDocModal(${doc.id})" class="shrink-0 text-[11px] font-bold px-2.5 py-1.5 rounded-lg ${isUrg ? 'bg-coral-100 text-coral-800 hover:bg-coral-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'} transition">
+                                                Aggiorna
+                                            </button>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    bannerEl.innerHTML = `
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs sm:text-sm text-emerald-900 flex items-center gap-2.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                            <span>Tutti i documenti di bordo e le dotazioni di sicurezza sono in regola (nessuna scadenza nei prossimi 60 giorni).</span>
+                        </div>
+                    `;
+                }
+            }
+
+            container.innerHTML = enriched.map(({ doc, info }) => {
                 const badgeMap = {
-                    ok: { label: 'Valido', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'check-circle-2' },
-                    warning: { label: 'In Scadenza', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'alert-triangle' },
-                    urgent: { label: 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', icon: 'alert-octagon' }
+                    ok: { label: 'Valido', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', cardBorder: 'border-slate-200/80', icon: 'check-circle-2' },
+                    warning: { label: 'In Scadenza (≤ 60gg)', cls: 'bg-amber-50 text-amber-700 border-amber-200', cardBorder: 'border-amber-300', icon: 'alert-triangle' },
+                    urgent: { label: 'Scadenza Imminente', cls: 'bg-coral-50 text-coral-700 border-coral-200', cardBorder: 'border-coral-300', icon: 'alert-octagon' },
+                    expired: { label: 'SCADUTO', cls: 'bg-coral-600 text-white border-coral-700', cardBorder: 'border-coral-400 ring-1 ring-coral-200', icon: 'alert-octagon' }
                 };
-                const st = badgeMap[doc.status] || badgeMap.ok;
+                const st = badgeMap[info.effectiveStatus] || badgeMap.ok;
                 const hasLink = doc.driveUrl && doc.driveUrl.trim().length > 0;
+                const daysFooter = info.daysLeft >= 900
+                    ? 'Nessun rinnovo previsto'
+                    : info.daysLeft < 0
+                    ? `<span class="text-coral-600 font-bold">Scaduto da ${Math.abs(info.daysLeft)} gg</span>`
+                    : info.daysLeft === 0
+                    ? `<span class="text-coral-600 font-bold">Scade oggi!</span>`
+                    : `<span class="${info.daysLeft <= 30 ? 'text-coral-600 font-bold' : info.daysLeft <= 60 ? 'text-amber-700 font-semibold' : ''}">Rimanenti: ${info.daysLeft} gg</span>`;
+
                 return `
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-3">
+                    <div class="bg-white rounded-2xl border ${st.cardBorder} p-5 shadow-sm flex flex-col justify-between gap-3">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-2">
                                 <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${st.cls}">
@@ -2221,7 +2334,7 @@ function doPost(e) {
                             <p class="text-xs text-slate-500 mt-1">${doc.notes}</p>
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                            <span class="text-slate-400 truncate">${doc.daysLeft < 900 ? `Rimanenti: ${doc.daysLeft} gg` : 'Nessun rinnovo'}</span>
+                            <span class="text-slate-400 truncate">${daysFooter}</span>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 ${hasLink ? `
                                     <a href="${doc.driveUrl}" target="_blank" rel="noopener noreferrer" class="bg-ocean-600 hover:bg-ocean-500 text-white font-semibold px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 transition shadow-sm">
