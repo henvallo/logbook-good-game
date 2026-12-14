@@ -1169,6 +1169,12 @@
                                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Demo
                                     </button>
                                 </div>
+                                <div id="auto-snapshot-bar" class="hidden pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs bg-amber-50/70 p-3 rounded-xl border border-amber-200/80">
+                                    <span class="text-amber-900 font-medium">🛡️ Copia di sicurezza pre-aggiornamento disponibile (<span id="auto-snapshot-time">-</span>)</span>
+                                    <button onclick="restorePreSyncSnapshot()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+                                        Ripristina Copia Locale
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -1303,7 +1309,7 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.3.8";
+        const APP_VERSION = "v2.3.9";
         const APP_BUILD_DATE = "14/12/2026";
 
         // ==================== DEFAULT TECHNICAL SPECS & INITIAL STATE ====================
@@ -1399,6 +1405,7 @@ function doPost(e) {
             if (markDirty) {
                 appState.pendingSyncCount = (appState.pendingSyncCount || 0) + 1;
             }
+            appState.lastSavedLocally = new Date().toISOString();
             localStorage.setItem('nauticalLogbookState', JSON.stringify(appState));
             renderAll();
 
@@ -1408,6 +1415,36 @@ function doPost(e) {
                 autoPushTimer = setTimeout(() => {
                     syncWithGoogleSheets(true);
                 }, 1200);
+            }
+        }
+
+        function savePreSyncSnapshot() {
+            try {
+                const snap = {
+                    savedAt: new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    data: JSON.parse(JSON.stringify(appState))
+                };
+                localStorage.setItem('nauticalLogbookBackupPrev', JSON.stringify(snap));
+            } catch (e) {
+                console.warn('Impossibile salvare snapshot preventivo:', e);
+            }
+        }
+
+        function restorePreSyncSnapshot() {
+            try {
+                const raw = localStorage.getItem('nauticalLogbookBackupPrev');
+                if (!raw) {
+                    showToast('Nessuna copia di sicurezza precedente trovata.', 'warning');
+                    return;
+                }
+                const snap = JSON.parse(raw);
+                if (snap && snap.data) {
+                    appState = snap.data;
+                    saveState(true);
+                    showToast(`Copia locale del ${snap.savedAt} ripristinata e inviata a Google Sheets!`);
+                }
+            } catch (e) {
+                showToast('Errore durante il ripristino della copia locale.', 'warning');
             }
         }
 
@@ -2903,6 +2940,17 @@ function doPost(e) {
             const badgeEl = document.getElementById('badge-sync-pending');
             const gsBadge = document.getElementById('gs-connection-badge');
             const lastSyncEl = document.getElementById('last-sync-label');
+            const snapBar = document.getElementById('auto-snapshot-bar');
+            const snapTimeEl = document.getElementById('auto-snapshot-time');
+
+            try {
+                const rawSnap = localStorage.getItem('nauticalLogbookBackupPrev');
+                if (rawSnap && snapBar && snapTimeEl) {
+                    const parsedSnap = JSON.parse(rawSnap);
+                    snapTimeEl.textContent = parsedSnap.savedAt || '';
+                    snapBar.classList.remove('hidden');
+                }
+            } catch (_) {}
 
             if (isOnline) {
                 netEl.className = 'inline-flex items-center gap-1.5 font-semibold text-emerald-400';
@@ -3077,6 +3125,11 @@ function doPost(e) {
                 if (!isAuto) showToast('Verifica connessione e URL Google Apps Script.', 'warning');
                 return;
             }
+            // Protezione: non sovrascrivere mai se ci sono modifiche locali ancora da inviare
+            if ((appState.pendingSyncCount || 0) > 0) {
+                await syncWithGoogleSheets(isAuto);
+                return;
+            }
             setSyncLoadingState(true, isAuto ? 'Aggiorno...' : 'Lettura Sheets...');
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -3085,6 +3138,9 @@ function doPost(e) {
                 const res = await fetch(cacheBustUrl, { signal: controller.signal, cache: 'no-store' });
                 const json = await res.json();
                 if (json.status === 'ok' && json.data) {
+                    // Salva sempre una copia di sicurezza locale prima di aggiornare da Sheets
+                    savePreSyncSnapshot();
+
                     if (Array.isArray(json.data.Navigazione) && json.data.Navigazione.length > 0) {
                         appState.trips = json.data.Navigazione.map((r, idx) => ({
                             id: Date.now() + idx,
@@ -3099,18 +3155,22 @@ function doPost(e) {
                         appState.engineHours = Math.max(...appState.trips.map(t => t.endHours));
                     }
                     if (Array.isArray(json.data.Manutenzioni) && json.data.Manutenzioni.length > 0) {
-                        appState.tasks = json.data.Manutenzioni.map((t, idx) => ({
-                            id: Number(t.ID) || (Date.now() + 100 + idx),
-                            category: t.Categoria || 'Motore',
-                            title: t.Descrizione || '',
-                            priority: t.Priorita || 'Media',
-                            status: t.Stato || 'todo',
-                            createdDate: t.Data_Inserimento ? String(t.Data_Inserimento).split('T')[0] : getTodayISO(),
-                            completedDate: t.Data_Completamento ? String(t.Data_Completamento).split('T')[0] : null,
-                            completedHours: t.Ore_Motore !== '' && t.Ore_Motore != null ? Number(t.Ore_Motore) : null,
-                            periodicDays: t.Periodicita_Giorni ? Number(t.Periodicita_Giorni) : null,
-                            nextDueDate: t.Prossimo_Controllo ? String(t.Prossimo_Controllo).split('T')[0] : null
-                        }));
+                        const prevTasks = appState.tasks || [];
+                        appState.tasks = json.data.Manutenzioni.map((t, idx) => {
+                            const existing = prevTasks.find(p => String(p.id) === String(t.ID) || p.title === t.Descrizione);
+                            return {
+                                id: Number(t.ID) || (existing ? existing.id : (Date.now() + 100 + idx)),
+                                category: t.Categoria || (existing ? existing.category : 'Motore'),
+                                title: t.Descrizione || '',
+                                priority: t.Priorita || (existing ? existing.priority : 'Media'),
+                                status: t.Stato || (existing ? existing.status : 'todo'),
+                                createdDate: t.Data_Inserimento ? String(t.Data_Inserimento).split('T')[0] : (existing ? existing.createdDate : getTodayISO()),
+                                completedDate: t.Data_Completamento ? String(t.Data_Completamento).split('T')[0] : null,
+                                completedHours: t.Ore_Motore !== '' && t.Ore_Motore != null ? Number(t.Ore_Motore) : null,
+                                periodicDays: t.Periodicita_Giorni ? Number(t.Periodicita_Giorni) : (existing ? existing.periodicDays : null),
+                                nextDueDate: t.Prossimo_Controllo ? String(t.Prossimo_Controllo).split('T')[0] : (existing ? existing.nextDueDate : null)
+                            };
+                        });
                     }
                     if (Array.isArray(json.data.Ricambi_Acquisti) && json.data.Ricambi_Acquisti.length > 0) {
                         appState.shopping = json.data.Ricambi_Acquisti.map((s, idx) => ({
@@ -3126,19 +3186,21 @@ function doPost(e) {
                         }));
                     }
                     if (Array.isArray(json.data.Scadenze) && json.data.Scadenze.length > 0) {
+                        const prevDocs = appState.documents || [];
                         appState.documents = json.data.Scadenze.map((d, idx) => {
-                            const rawExp = d.Data_Scadenza ? String(d.Data_Scadenza).split('T')[0] : 'Illimitata';
+                            const existing = prevDocs.find(p => String(p.id) === String(d.ID) || p.title === d.Documento_Dotazione);
+                            const rawExp = d.Data_Scadenza ? String(d.Data_Scadenza).split('T')[0] : (existing ? existing.expiry : 'Illimitata');
                             const comp = getDocumentComputedInfo({ expiry: rawExp });
                             return {
-                                id: Number(d.ID) || (Date.now() + 300 + idx),
+                                id: Number(d.ID) || (existing ? existing.id : (Date.now() + 300 + idx)),
                                 title: d.Documento_Dotazione || '',
                                 expiry: rawExp,
                                 status: comp.status,
                                 daysLeft: comp.daysLeft,
-                                driveUrl: d.Link_Drive || '',
-                                notes: d.Note || '',
-                                periodicDays: d.Periodicita_Giorni ? Number(d.Periodicita_Giorni) : null,
-                                lastCheckedDate: d.Ultimo_Controllo ? String(d.Ultimo_Controllo).split('T')[0] : null
+                                driveUrl: d.Link_Drive || (existing ? existing.driveUrl : ''),
+                                notes: d.Note || (existing ? existing.notes : ''),
+                                periodicDays: d.Periodicita_Giorni ? Number(d.Periodicita_Giorni) : (existing ? existing.periodicDays : null),
+                                lastCheckedDate: d.Ultimo_Controllo ? String(d.Ultimo_Controllo).split('T')[0] : (existing ? existing.lastCheckedDate : null)
                             };
                         });
                     }
@@ -3158,7 +3220,7 @@ function doPost(e) {
                     appState.lastSyncTime = `${now.toLocaleDateString('it-IT')} ${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
                     appState.pendingSyncCount = 0;
                     saveState(false);
-                    if (!isAuto) showToast('Dati scaricati e aggiornati da Google Sheets!');
+                    if (!isAuto) showToast('Dati scaricati e uniti con sicurezza da Google Sheets!');
                 }
             } catch (e) {
                 if (!isAuto) showToast('Impossibile leggere dal Foglio Google. Verifica i permessi di deployment ("Chiunque").', 'warning');
