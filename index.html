@@ -2250,15 +2250,21 @@ function doPost(e) {
         function renderTasks() {
             const container = document.getElementById('tasks-container');
             const catFilter = document.getElementById('task-category-filter')?.value || 'ALL';
-            let filtered = appState.tasks;
+            const normalizeStatus = (s) => {
+                const v = String(s || '').trim().toLowerCase();
+                if (v === 'done' || v === 'completato' || v === 'fatto') return 'done';
+                if (v === 'in_progress' || v === 'in corso' || v === 'in_corso') return 'in_progress';
+                return 'todo';
+            };
+            let filtered = appState.tasks.map(t => ({ ...t, _normStatus: normalizeStatus(t.status) }));
             if (appState.currentFilter === 'todo') {
-                filtered = filtered.filter(t => t.status === 'todo');
+                filtered = filtered.filter(t => t._normStatus === 'todo');
             } else if (appState.currentFilter === 'periodic') {
                 filtered = filtered.filter(t => Number(t.periodicDays) > 0);
             } else if (appState.currentFilter === 'in_progress') {
-                filtered = filtered.filter(t => t.status === 'in_progress');
+                filtered = filtered.filter(t => t._normStatus === 'in_progress');
             } else if (appState.currentFilter === 'done') {
-                filtered = filtered.filter(t => t.status === 'done');
+                filtered = filtered.filter(t => t._normStatus === 'done');
             }
             if (catFilter !== 'ALL') {
                 filtered = filtered.filter(t => t.category === catFilter);
@@ -2266,7 +2272,7 @@ function doPost(e) {
 
             // Sposta automaticamente i lavori/controlli completati in fondo alla lista
             const statusRank = { in_progress: 0, todo: 1, done: 2 };
-            filtered = [...filtered].sort((a, b) => (statusRank[a.status] ?? 1) - (statusRank[b.status] ?? 1));
+            filtered = [...filtered].sort((a, b) => (statusRank[a._normStatus] ?? 1) - (statusRank[b._normStatus] ?? 1));
 
             if (filtered.length === 0) {
                 container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Nessuna attività trovata per i filtri selezionati.</div>`;
@@ -2274,8 +2280,9 @@ function doPost(e) {
             }
 
             container.innerHTML = filtered.map(task => {
-                const isDone = task.status === 'done';
-                const isInProgress = task.status === 'in_progress';
+                const stNorm = task._normStatus;
+                const isDone = stNorm === 'done';
+                const isInProgress = stNorm === 'in_progress';
                 const isPeriodic = Number(task.periodicDays) > 0;
                 const prioColor = task.priority === 'Alta' ? 'bg-coral-50 text-coral-700 border-coral-200' :
                                   task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' :
@@ -2309,11 +2316,15 @@ function doPost(e) {
                                     <button onclick="updateTaskStatus(${task.id}, 'done')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition">
                                         <i data-lucide="check" class="w-3.5 h-3.5"></i> ${isPeriodic ? 'Controllato' : 'Segna Fatto'}
                                     </button>
-                                    ${task.status !== 'in_progress' ? `
+                                    ${!isInProgress ? `
                                         <button onclick="updateTaskStatus(${task.id}, 'in_progress')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
                                             In Corso
                                         </button>
-                                    ` : ''}
+                                    ` : `
+                                        <button onclick="updateTaskStatus(${task.id}, 'todo')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                                            Da Fare
+                                        </button>
+                                    `}
                                 ` : `
                                     <button onclick="updateTaskStatus(${task.id}, 'todo')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
                                         ${isPeriodic ? 'Nuovo Ciclo' : 'Riapri Lavoro'}
@@ -3351,12 +3362,18 @@ function doPost(e) {
                         const prevTasks = appState.tasks || [];
                         appState.tasks = json.data.Manutenzioni.map((t, idx) => {
                             const existing = prevTasks.find(p => String(p.id) === String(t.ID) || p.title === t.Descrizione);
+                            const rawStatus = String(t.Stato || (existing ? existing.status : 'todo')).trim().toLowerCase();
+                            const normStatus = (rawStatus === 'done' || rawStatus === 'completato' || rawStatus === 'fatto')
+                                ? 'done'
+                                : (rawStatus === 'in_progress' || rawStatus === 'in corso' || rawStatus === 'in_corso')
+                                ? 'in_progress'
+                                : 'todo';
                             return {
                                 id: Number(t.ID) || (existing ? existing.id : (Date.now() + 100 + idx)),
                                 category: t.Categoria || (existing ? existing.category : 'Motore'),
                                 title: t.Descrizione || '',
                                 priority: t.Priorita || (existing ? existing.priority : 'Media'),
-                                status: t.Stato || (existing ? existing.status : 'todo'),
+                                status: normStatus,
                                 createdDate: t.Data_Inserimento ? String(t.Data_Inserimento).split('T')[0] : (existing ? existing.createdDate : getTodayISO()),
                                 completedDate: t.Data_Completamento ? String(t.Data_Completamento).split('T')[0] : null,
                                 completedHours: t.Ore_Motore !== '' && t.Ore_Motore != null ? Number(t.Ore_Motore) : null,
