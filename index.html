@@ -490,6 +490,83 @@
                     </div>
                 </section>
 
+                <!-- Edit Trip Modal -->
+                <div id="edit-trip-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-100 max-h-[92vh] overflow-y-auto">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-600 flex items-center justify-center">
+                                    <i data-lucide="pencil" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-navy-900 text-lg">Modifica Uscita</h3>
+                                    <p class="text-xs text-slate-500">Aggiorna rotta, miglia, ore motore e note di bordo</p>
+                                </div>
+                            </div>
+                            <button onclick="closeEditTripModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form id="edit-trip-form" class="space-y-4">
+                            <input type="hidden" id="edit-trip-id">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Data</label>
+                                    <input type="date" id="edit-trip-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Miglia (NM)</label>
+                                    <input type="number" step="0.1" min="0" id="edit-trip-miles" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Rotta / Itinerario</label>
+                                <input type="text" id="edit-trip-route" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Ore Moto</label>
+                                    <input type="number" step="0.1" min="0" id="edit-trip-hours-used" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Contaore Fine</label>
+                                    <input type="number" step="0.1" min="0" id="edit-trip-end-hours" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold text-navy-900 focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Gasolio (L)</label>
+                                    <input type="number" step="1" min="0" id="edit-trip-fuel" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Meteo / Mare</label>
+                                    <input type="text" id="edit-trip-weather" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Vento (Dir. & Nodi)</label>
+                                    <input type="text" id="edit-trip-wind" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Equipaggio / Skipper</label>
+                                <input type="text" id="edit-trip-crew" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Anomalie / Segnalazioni</label>
+                                <input type="text" id="edit-trip-anomalies" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Note di bordo</label>
+                                <input type="text" id="edit-trip-notes" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-ocean-500 outline-none">
+                            </div>
+                            <div class="flex gap-3 pt-2">
+                                <button type="button" onclick="closeEditTripModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition">Annulla</button>
+                                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-600 text-white font-semibold text-sm hover:bg-ocean-500 shadow-sm transition">Salva Modifiche</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
                 <!-- ==================== 3. MAINTENANCE & PERIODIC CHECKS VIEW ==================== -->
                 <section id="view-maintenance" class="hidden space-y-6">
                     <!-- Add Maintenance Task Form -->
@@ -1707,6 +1784,60 @@ function doPost(e) {
             showToast('Voce eliminata dal diario e sincronizzazione avviata.', 'info');
         }
 
+        function openEditTripModal(id) {
+            const trip = appState.trips.find(t => t.id === id);
+            if (!trip) return;
+            document.getElementById('edit-trip-id').value = trip.id;
+            document.getElementById('edit-trip-date').value = trip.date || getTodayISO();
+            document.getElementById('edit-trip-route').value = trip.route || '';
+            document.getElementById('edit-trip-miles').value = trip.miles ?? 0;
+            document.getElementById('edit-trip-hours-used').value = trip.hoursUsed ?? 0;
+            document.getElementById('edit-trip-end-hours').value = trip.endHours ?? appState.engineHours;
+            document.getElementById('edit-trip-fuel').value = trip.fuel ?? '';
+            document.getElementById('edit-trip-weather').value = trip.weather || '';
+            document.getElementById('edit-trip-wind').value = trip.wind || '';
+            document.getElementById('edit-trip-crew').value = trip.crew || '';
+            document.getElementById('edit-trip-anomalies').value = trip.anomalies || '';
+            document.getElementById('edit-trip-notes').value = trip.notes || '';
+
+            const modal = document.getElementById('edit-trip-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditTripModal() {
+            const modal = document.getElementById('edit-trip-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('edit-trip-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const tripId = Number(document.getElementById('edit-trip-id').value);
+            const trip = appState.trips.find(t => t.id === tripId);
+            if (!trip) return;
+
+            trip.date = document.getElementById('edit-trip-date').value || getTodayISO();
+            trip.route = document.getElementById('edit-trip-route').value.trim();
+            trip.miles = parseFloat(document.getElementById('edit-trip-miles').value) || 0;
+            trip.hoursUsed = parseFloat(document.getElementById('edit-trip-hours-used').value) || 0;
+            trip.endHours = parseFloat(document.getElementById('edit-trip-end-hours').value) || 0;
+            trip.fuel = parseFloat(document.getElementById('edit-trip-fuel').value) || 0;
+            trip.weather = document.getElementById('edit-trip-weather').value.trim();
+            trip.wind = document.getElementById('edit-trip-wind').value.trim();
+            trip.crew = document.getElementById('edit-trip-crew').value.trim();
+            trip.anomalies = document.getElementById('edit-trip-anomalies').value.trim();
+            trip.notes = document.getElementById('edit-trip-notes').value.trim();
+
+            if (appState.trips.length > 0) {
+                appState.engineHours = Math.max(...appState.trips.map(t => Number(t.endHours) || 0));
+            }
+
+            closeEditTripModal();
+            saveState(true);
+            showToast('Uscita aggiornata nel diario di bordo!');
+        });
+
         // ==================== MAINTENANCE TASKS & PERIODIC CHECKS LOGIC ====================
         function toggleTaskPeriodicFields() {
             const type = document.getElementById('task-type').value;
@@ -2102,10 +2233,15 @@ function doPost(e) {
                     <td class="py-3.5 px-4 text-right font-mono font-semibold text-navy-900">+${formatNumberIT(tr.hoursUsed)} h</td>
                     <td class="py-3.5 px-4 text-right font-mono text-slate-600">${formatNumberIT(tr.endHours)} h</td>
                     <td class="py-3.5 px-4 text-right text-slate-500">${tr.fuel ? tr.fuel + ' L' : '-'}</td>
-                    <td class="py-3.5 px-4 text-right">
-                        <button onclick="deleteTrip(${tr.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            <button onclick="openEditTripModal(${tr.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 transition" title="Modifica uscita">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteTrip(${tr.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-coral-600 hover:bg-coral-50 transition" title="Elimina uscita">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `).join('');
