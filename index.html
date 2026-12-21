@@ -2275,16 +2275,23 @@ function doPost(e) {
 
             container.innerHTML = filtered.map(task => {
                 const isDone = task.status === 'done';
+                const isInProgress = task.status === 'in_progress';
                 const isPeriodic = Number(task.periodicDays) > 0;
                 const prioColor = task.priority === 'Alta' ? 'bg-coral-50 text-coral-700 border-coral-200' :
                                   task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                                   'bg-slate-100 text-slate-600 border-slate-200';
+                const statusBadge = isDone
+                    ? '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">✓ Completato</span>'
+                    : isInProgress
+                    ? '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200">⏳ In Corso</span>'
+                    : '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-100 text-slate-700 border-slate-300">Da Fare</span>';
                 return `
                     <div class="bg-white rounded-2xl border ${isDone ? 'border-slate-200/60 opacity-75 bg-slate-50/40' : 'border-slate-200'} p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
+                                    ${statusBadge}
                                     ${isPeriodic ? `<span class="text-[11px] font-bold text-sky-700 bg-sky-100 border border-sky-200 px-2 py-0.5 rounded-lg">🔄 Ogni ${task.periodicDays} gg</span>` : ''}
                                 </div>
                                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${prioColor}">Priorità ${task.priority}</span>
