@@ -1309,8 +1309,8 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.3.9";
-        const APP_BUILD_DATE = "14/12/2026";
+        const APP_VERSION = "v2.4.0";
+        const APP_BUILD_DATE = "21/12/2026";
 
         // ==================== DEFAULT TECHNICAL SPECS & INITIAL STATE ====================
         const DEFAULT_TECH_SPECS = [
@@ -1413,6 +1413,7 @@ function doPost(e) {
             if (markDirty && navigator.onLine && appState.googleScriptUrl && !appState.googleScriptUrl.endsWith('/dev')) {
                 clearTimeout(autoPushTimer);
                 autoPushTimer = setTimeout(() => {
+                    autoPushTimer = null;
                     syncWithGoogleSheets(true);
                 }, 1200);
             }
@@ -1668,8 +1669,14 @@ function doPost(e) {
 
         function deleteTrip(id) {
             appState.trips = appState.trips.filter(t => t.id !== id);
-            saveState();
-            showToast('Voce eliminata dal diario.', 'info');
+            saveState(true);
+            // Invio immediato della cancellazione a Google Sheets per evitare che le vecchie righe rientrino
+            if (navigator.onLine && appState.googleScriptUrl && !appState.googleScriptUrl.endsWith('/dev')) {
+                clearTimeout(autoPushTimer);
+                autoPushTimer = null;
+                syncWithGoogleSheets(true);
+            }
+            showToast('Voce eliminata dal diario e sincronizzazione avviata.', 'info');
         }
 
         // ==================== MAINTENANCE TASKS & PERIODIC CHECKS LOGIC ====================
@@ -3015,7 +3022,10 @@ function doPost(e) {
             if (now - lastAutoPullTimestamp < 8000) return;
             lastAutoPullTimestamp = now;
 
-            if ((appState.pendingSyncCount || 0) > 0) {
+            // Se c'è un invio locale in coda o in attesa, invia sempre PRIMA di leggere
+            if (autoPushTimer !== null || (appState.pendingSyncCount || 0) > 0) {
+                clearTimeout(autoPushTimer);
+                autoPushTimer = null;
                 syncWithGoogleSheets(true);
             } else {
                 pullFromGoogleSheets(true);
@@ -3125,8 +3135,10 @@ function doPost(e) {
                 if (!isAuto) showToast('Verifica connessione e URL Google Apps Script.', 'warning');
                 return;
             }
-            // Protezione: non sovrascrivere mai se ci sono modifiche locali ancora da inviare
-            if ((appState.pendingSyncCount || 0) > 0) {
+            // Protezione assoluta: non sovrascrivere mai se ci sono modifiche locali o invii in attesa
+            if (autoPushTimer !== null || (appState.pendingSyncCount || 0) > 0) {
+                clearTimeout(autoPushTimer);
+                autoPushTimer = null;
                 await syncWithGoogleSheets(isAuto);
                 return;
             }
