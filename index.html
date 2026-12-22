@@ -1402,8 +1402,8 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.4.1";
-        const APP_BUILD_DATE = "21/12/2026";
+        const APP_VERSION = "v2.4.2";
+        const APP_BUILD_DATE = "22/12/2026";
 
         // ==================== DEFAULT TECHNICAL SPECS & INITIAL STATE ====================
         const DEFAULT_TECH_SPECS = [
@@ -1915,35 +1915,54 @@ function doPost(e) {
         function updateTaskStatus(taskId, newStatus) {
             const task = appState.tasks.find(t => t.id === taskId);
             if (!task) return;
-            task.status = newStatus;
+            const periodicDays = Number(task.periodicDays) || 0;
+
             if (newStatus === 'done') {
                 task.completedDate = getTodayISO();
                 task.completedHours = appState.engineHours;
-                if (task.periodicDays) {
-                    task.nextDueDate = addDaysToISO(getTodayISO(), task.periodicDays);
-                    showToast(`Controllo registrato! Prossimo controllo previsto il ${formatDateIT(task.nextDueDate)}.`);
+                if (periodicDays > 0) {
+                    task.nextDueDate = addDaysToISO(getTodayISO(), periodicDays);
+                    if (periodicDays <= 90) {
+                        // Controlli frequenti (es. 7g, 30g, 60g, 90g): restano sempre attivi con countdown
+                        task.status = 'todo';
+                        showToast(`Controllo registrato! Il countdown di ${periodicDays} gg è ripartito (prossimo: ${formatDateIT(task.nextDueDate)}).`);
+                    } else {
+                        // Manutenzioni lunghe / annuali (> 90g): si depennano e si riattivano 30 gg prima
+                        task.status = 'done';
+                        showToast(`Manutenzione completata! Si riattiverà automaticamente 30 gg prima del ${formatDateIT(task.nextDueDate)}.`);
+                    }
                 } else {
+                    task.status = 'done';
                     showToast(`Lavoro completato e registrato a ${formatNumberIT(appState.engineHours)} h!`);
                 }
             } else {
-                task.completedDate = null;
-                task.completedHours = null;
+                task.status = newStatus;
+                if (newStatus !== 'done') {
+                    task.completedDate = null;
+                    task.completedHours = null;
+                }
                 showToast('Stato attività aggiornato.', 'info');
             }
             saveState();
         }
 
-        // Edit Maintenance Modal Logic
-        function toggleEditTaskPeriodicFields() {
-            const type = document.getElementById('edit-task-type').value;
-            const row = document.getElementById('edit-task-periodic-row');
-            if (type === 'periodic') {
-                row.classList.remove('hidden');
-                const daysInput = document.getElementById('edit-task-periodic-days');
-                if (!daysInput.value) daysInput.value = 30;
-                autoCalculateEditNextDueDate();
-            } else {
-                row.classList.add('hidden');
+        function checkAutoReactivatePeriodicTasks() {
+            const today = new Date(getTodayISO() + 'T00:00:00');
+            let reactivatedCount = 0;
+            (appState.tasks || []).forEach(task => {
+                const periodicDays = Number(task.periodicDays) || 0;
+                if (periodicDays > 90 && task.status === 'done' && task.nextDueDate) {
+                    const dueDate = new Date(String(task.nextDueDate).split('T')[0] + 'T00:00:00');
+                    const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+                    if (diffDays <= 30) {
+                        task.status = 'todo';
+                        reactivatedCount++;
+                    }
+                }
+            });
+            if (reactivatedCount > 0) {
+                localStorage.setItem('nauticalLogbookState', JSON.stringify(appState));
+                showToast(`${reactivatedCount} ${reactivatedCount === 1 ? 'manutenzione periodica riattivata' : 'manutenzioni periodiche riattivate'} (scadenza entro 30 gg)!`, 'info');
             }
         }
 
@@ -2284,6 +2303,21 @@ function doPost(e) {
                 const isDone = stNorm === 'done';
                 const isInProgress = stNorm === 'in_progress';
                 const isPeriodic = Number(task.periodicDays) > 0;
+                let daysToNext = null;
+                if (isPeriodic && task.nextDueDate) {
+                    const today = new Date(getTodayISO() + 'T00:00:00');
+                    const due = new Date(String(task.nextDueDate).split('T')[0] + 'T00:00:00');
+                    daysToNext = Math.round((due - today) / (1000 * 60 * 60 * 24));
+                }
+                const countdownBadge = (isPeriodic && !isDone && daysToNext !== null)
+                    ? (daysToNext < 0
+                        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border bg-coral-50 text-coral-700 border-coral-200">Scaduto da ${Math.abs(daysToNext)} gg</span>`
+                        : daysToNext === 0
+                        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border bg-coral-50 text-coral-700 border-coral-200">Scade oggi!</span>`
+                        : daysToNext <= 7
+                        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border bg-amber-50 text-amber-800 border-amber-200">⏳ Tra ${daysToNext} gg</span>`
+                        : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border bg-emerald-50 text-emerald-700 border-emerald-200">⏳ Tra ${daysToNext} gg</span>`)
+                    : '';
                 const prioColor = task.priority === 'Alta' ? 'bg-coral-50 text-coral-700 border-coral-200' :
                                   task.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                                   'bg-slate-100 text-slate-600 border-slate-200';
@@ -2300,6 +2334,7 @@ function doPost(e) {
                                     <span class="text-xs font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">${task.category}</span>
                                     ${statusBadge}
                                     ${isPeriodic ? `<span class="text-[11px] font-bold text-sky-700 bg-sky-100 border border-sky-200 px-2 py-0.5 rounded-lg">🔄 Ogni ${task.periodicDays} gg</span>` : ''}
+                                    ${countdownBadge}
                                 </div>
                                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${prioColor}">Priorità ${task.priority}</span>
                             </div>
@@ -2307,7 +2342,7 @@ function doPost(e) {
                             <p class="text-xs text-slate-400 mt-1.5">
                                 ${isDone
                                     ? `✅ Completato il ${formatDateIT(task.completedDate)} a <strong>${formatNumberIT(task.completedHours)} h</strong> motore${isPeriodic && task.nextDueDate ? ` • Prossimo: <strong>${formatDateIT(task.nextDueDate)}</strong>` : ''}`
-                                    : `${isPeriodic && task.nextDueDate ? `📅 Prossimo controllo: <strong class="text-navy-900">${formatDateIT(task.nextDueDate)}</strong> • ` : ''}Inserito il ${formatDateIT(task.createdDate)}`}
+                                    : `${isPeriodic && task.nextDueDate ? `📅 Prossimo controllo: <strong class="text-navy-900">${formatDateIT(task.nextDueDate)}</strong> • ` : ''}${isPeriodic && task.completedDate ? `Ultimo: <strong class="text-emerald-700">${formatDateIT(task.completedDate)}</strong> • ` : ''}Inserito il ${formatDateIT(task.createdDate)}`}
                             </p>
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -2318,11 +2353,11 @@ function doPost(e) {
                                     </button>
                                     ${!isInProgress ? `
                                         <button onclick="updateTaskStatus(${task.id}, 'in_progress')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
-                                            In Corso
+                                            Avvia (In Corso)
                                         </button>
                                     ` : `
                                         <button onclick="updateTaskStatus(${task.id}, 'todo')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
-                                            Da Fare
+                                            Rimetti Da Fare
                                         </button>
                                     `}
                                 ` : `
@@ -3514,6 +3549,7 @@ function doPost(e) {
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            checkAutoReactivatePeriodicTasks();
             updateReportFilterOptions();
             renderAll();
 
