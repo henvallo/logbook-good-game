@@ -1,8 +1,8 @@
 // Service Worker per Logbook Nautico S/Y GOOD GAME (Solaris 64 RS)
 // Permette l'apertura e l'uso completo dell'app anche offline / in modalità aereo
-// Versione cache: v40 (allineata a index.html v2.4.6)
+// Versione cache: v41 (allineata a index.html v2.4.7)
 
-const CACHE_NAME = 'good-game-logbook-v40';
+const CACHE_NAME = 'good-game-logbook-v41';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
