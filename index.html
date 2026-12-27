@@ -210,7 +210,7 @@
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-400/90 pt-1 border-t border-navy-800/70">
                     <span>Versione Software</span>
-                    <span id="app-version-sidebar" class="font-mono font-semibold text-emerald-400">v2.4.1 • 21/12/2026</span>
+                    <span id="app-version-sidebar" class="font-mono font-semibold text-emerald-400">v2.4.6 • 27/12/2026</span>
                 </div>
             </div>
         </aside>
@@ -246,7 +246,7 @@
                     <img src="icon.svg" alt="Logo S/Y GOOD GAME" class="w-9 h-9 rounded-xl shadow shrink-0 border border-navy-700">
                     <div>
                         <h1 class="font-bold text-base leading-none">S/Y GOOD GAME</h1>
-                        <span class="text-[11px] text-sky-300">Solaris 64 RS • <span id="app-version-mobile" class="font-mono text-emerald-300">v2.4.1 (21/12/26)</span></span>
+                        <span class="text-[11px] text-sky-300">Solaris 64 RS • <span id="app-version-mobile" class="font-mono text-emerald-300">v2.4.6 (27/12/26)</span></span>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -1215,7 +1215,7 @@
                                         <i data-lucide="info" class="w-4 h-4 text-ocean-600"></i>
                                         Versione Software Installata su questo dispositivo:
                                     </span>
-                                    <span id="app-version-sync" class="font-mono font-bold text-navy-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200">v2.4.1 — 21/12/2026</span>
+                                    <span id="app-version-sync" class="font-mono font-bold text-navy-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200">v2.4.6 — 27/12/2026</span>
                                 </div>
 
                                 <form id="gs-config-form" class="space-y-4">
@@ -1339,8 +1339,8 @@ function doPost(e) {
   writeSheet('Navigazione', ['Data', 'Rotta', 'Miglia_NM', 'Ore_Moto', 'Contaore_Finale', 'Gasolio_L', 'Meteo', 'Vento', 'Anomalie', 'Equipaggio', 'Note'],
     (payload.trips || []).map(t => [t.date, t.route, t.miles, t.hoursUsed, t.endHours, t.fuel, t.weather || '', t.wind || '', t.anomalies || '', t.crew || '', t.notes || '']));
 
-  writeSheet('Manutenzioni', ['ID', 'Categoria', 'Descrizione', 'Priorita', 'Stato', 'Data_Inserimento', 'Data_Completamento', 'Ore_Motore', 'Periodicita_Giorni', 'Prossimo_Controllo'],
-    (payload.tasks || []).map(t => [t.id, t.category, t.title, t.priority, t.status, t.createdDate, t.completedDate || '', t.completedHours || '', t.periodicDays || '', t.nextDueDate || '']));
+  writeSheet('Manutenzioni', ['ID', 'Categoria', 'Descrizione', 'Priorita', 'Stato', 'Data_Inserimento', 'Data_Completamento', 'Ore_Motore', 'Periodicita_Giorni', 'Prossimo_Controllo', 'Esecutore'],
+    (payload.tasks || []).map(t => [t.id, t.category, t.title, t.priority, t.status, t.createdDate, t.completedDate || '', t.completedHours || '', t.periodicDays || '', t.nextDueDate || '', t.assignedTo || '']));
 
   writeSheet('Ricambi_Acquisti', ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'],
     (payload.shopping || []).map(s => [s.id, s.name, s.code, s.category || 'Motore', s.supplier || '', s.qty, s.price, s.qty * s.price, s.status]));
@@ -1416,8 +1416,8 @@ function doPost(e) {
     </nav>
 
     <script>
-        const APP_VERSION = "v2.4.5";
-        const APP_BUILD_DATE = "24/12/2026";
+        const APP_VERSION = "v2.4.6";
+        const APP_BUILD_DATE = "27/12/2026";
 
         // ==================== DEFAULT TECHNICAL SPECS & INITIAL STATE ====================
         const DEFAULT_TECH_SPECS = [
@@ -3481,7 +3481,8 @@ function doPost(e) {
                                 completedDate: t.Data_Completamento ? String(t.Data_Completamento).split('T')[0] : null,
                                 completedHours: t.Ore_Motore !== '' && t.Ore_Motore != null ? Number(t.Ore_Motore) : null,
                                 periodicDays: t.Periodicita_Giorni ? Number(t.Periodicita_Giorni) : (existing ? existing.periodicDays : null),
-                                nextDueDate: t.Prossimo_Controllo ? String(t.Prossimo_Controllo).split('T')[0] : (existing ? existing.nextDueDate : null)
+                                nextDueDate: t.Prossimo_Controllo ? String(t.Prossimo_Controllo).split('T')[0] : (existing ? existing.nextDueDate : null),
+                                assignedTo: t.Esecutore || (existing ? existing.assignedTo : '')
                             };
                         });
                     }
@@ -3563,8 +3564,8 @@ function doPost(e) {
                 headers = ['Data', 'Rotta', 'Miglia_NM', 'Ore_Moto', 'Contaore_Finale', 'Gasolio_L', 'Meteo', 'Vento', 'Anomalie', 'Equipaggio', 'Note'];
                 rows = appState.trips.map(t => [t.date, `"${t.route}"`, t.miles, t.hoursUsed, t.endHours, t.fuel, `"${t.weather || ''}"`, `"${t.wind || ''}"`, `"${t.anomalies || ''}"`, `"${t.crew || ''}"`, `"${t.notes || ''}"`]);
             } else if (section === 'tasks') {
-                headers = ['ID', 'Categoria', 'Descrizione', 'Priorita', 'Stato', 'Data_Inserimento', 'Data_Completamento', 'Ore_Motore', 'Periodicita_Giorni', 'Prossimo_Controllo'];
-                rows = appState.tasks.map(t => [t.id, `"${t.category}"`, `"${t.title}"`, t.priority, t.status, t.createdDate, t.completedDate || '', t.completedHours || '', t.periodicDays || '', t.nextDueDate || '']);
+                headers = ['ID', 'Categoria', 'Descrizione', 'Priorita', 'Stato', 'Data_Inserimento', 'Data_Completamento', 'Ore_Motore', 'Periodicita_Giorni', 'Prossimo_Controllo', 'Esecutore'];
+                rows = appState.tasks.map(t => [t.id, `"${t.category}"`, `"${t.title}"`, t.priority, t.status, t.createdDate, t.completedDate || '', t.completedHours || '', t.periodicDays || '', t.nextDueDate || '', `"${t.assignedTo || ''}"`]);
             } else if (section === 'shopping') {
                 headers = ['ID', 'Articolo', 'Codice', 'Categoria', 'Fornitore', 'Qta', 'Prezzo_Unit', 'Totale', 'Stato'];
                 rows = appState.shopping.map(s => [s.id, `"${s.name}"`, `"${s.code}"`, `"${s.category || 'Motore'}"`, `"${s.supplier || ''}"`, s.qty, s.price, s.qty * s.price, s.status]);
